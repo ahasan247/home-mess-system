@@ -373,3 +373,8 @@ html,body{max-width:100%;overflow-x:clip}
   .meal-menu-form .btn{width:100%}
 }
 @media(prefers-reduced-motion:reduce){.hm-sidebar{transition:none}}
+
+/* Unified icon proportions in desktop sidebar and mobile tab bar. */
+.hm-link-icon svg{width:20px;height:20px;display:block}
+.hm-bottom-nav a>svg{width:22px;height:22px;display:block;flex:none}
+.hm-icon-sprite{position:absolute;width:0;height:0;overflow:hidden;pointer-events:none}
