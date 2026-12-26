@@ -197,24 +197,47 @@ class HouseController extends Controller
                 $billId = (int) $bill->id;
             }
 
-            $previousItems = DB::table('house_bill_items')->where('house_bill_id', $billId)
+            $previousItems = DB::table('house_bill_items')
+                ->where('period_id', $period->id)->where('member_id', $member)
+                ->where('charge_month', $month.'-01')
+                ->where('is_opening_component', 0)
                 ->orderBy('id')->lockForUpdate()->get()->keyBy('charge_type');
 
-            // Prior-month advances may already have been applied to this bill.
-            // Do not alter those claims without first reversing affected receipts.
+            // Detached historical lines retain their IDs/ledger audit trail.
+            // Do not modify current bill amounts after cash was allocated.
             if ($previousItems->isNotEmpty() && DB::table('house_payment_allocations')
                 ->whereIn('house_bill_item_id', $previousItems->pluck('id'))
                 ->whereNull('reversed_at')->exists()) {
                 foreach ($charges as $type => $amount) {
-                    if ((string) ($previousItems->get($type)?->amount ?? '0.00') !== $amount) {
+                    $old = $previousItems->get($type);
+                    $effective = $old && $old->house_bill_id !== null
+                        ? (string) $old->amount : '0.00';
+                    if ($effective !== $amount) {
                         throw ValidationException::withMessages(['charges' =>
-                            'A posted payment/advance is allocated to this bill. Changes are blocked to preserve FIFO history.']);
+                            'This bill has linked payment allocations. Correct receipts before changing charges.']);
                     }
                 }
             }
 
             foreach ($charges as $type => $amount) {
                 $previous = $previousItems->get($type);
+                $newCents = MessHelper::moneyToCents($amount);
+
+                // MySQL chk_house_item_amount requires amount > 0.
+                // Zero charge means there is no active posted bill item.
+                if ($newCents === 0) {
+                    if ($previous && $previous->house_bill_id !== null) {
+                        $this->reverseActive('house_bill_item', (int) $previous->id, $actorId, 1);
+                        DB::table('house_bill_items')->where('id', $previous->id)
+                            ->update([
+                                'house_bill_id' => null,
+                                'remarks' => 'Removed from posted monthly bill; historical source retained.',
+                                'updated_at' => now(),
+                            ]);
+                    }
+                    continue;
+                }
+
                 if (! $previous) {
                     $itemId = DB::table('house_bill_items')->insertGetId([
                         'house_bill_id' => $billId, 'period_id' => $period->id,
@@ -225,23 +248,28 @@ class HouseController extends Controller
                     ]);
                 } else {
                     $itemId = (int) $previous->id;
-                    if ((string) $previous->amount === $amount) {
+                    $wasActive = $previous->house_bill_id !== null;
+                    if ($wasActive && (string) $previous->amount === $amount) {
                         continue;
                     }
-                    $this->reverseActive('house_bill_item', $itemId, $actorId,
-                        MessHelper::moneyToCents((string) $previous->amount) > 0 ? 1 : 0);
-                    DB::table('house_bill_items')->where('id', $itemId)
-                        ->update(['amount' => $amount, 'updated_at' => now()]);
+                    if ($wasActive) {
+                        $this->reverseActive('house_bill_item', $itemId, $actorId, 1);
+                    }
+                    DB::table('house_bill_items')->where('id', $itemId)->update([
+                        'house_bill_id' => $billId,
+                        'amount' => $amount,
+                        'remarks' => null,
+                        'updated_at' => now(),
+                    ]);
                 }
 
-                if (MessHelper::moneyToCents($amount) > 0) {
-                    $revision = DB::table('account_ledger_entries')
-                        ->where('source_type', 'house_bill_item')
-                        ->where('source_id', $itemId)->where('entry_kind', 'house_charge')->count() + 1;
+                $revision = DB::table('account_ledger_entries')
+                    ->where('source_type', 'house_bill_item')
+                    ->where('source_id', $itemId)
+                    ->where('entry_kind', 'house_charge')->count() + 1;
 
-                    $this->ledger($period->id, $month.'-01', 'house', $member, 'house_charge',
-                        $amount, 'house_bill_item', $itemId, "house:item:{$itemId}:{$revision}", $actorId);
-                }
+                $this->ledger($period->id, $month.'-01', 'house', $member, 'house_charge',
+                    $amount, 'house_bill_item', $itemId, "house:item:{$itemId}:{$revision}", $actorId);
             }
 
             DB::table('house_bills')->where('id', $billId)
