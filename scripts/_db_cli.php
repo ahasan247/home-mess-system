@@ -108,6 +108,7 @@ function messRunProcess(array $command, ?callable $onRead, ?callable $onWrite): 
     }
 
     $error = null;
+    $processClosed = false;
     try {
         if ($onWrite !== null) {
             $onWrite($pipes[0]);
@@ -126,6 +127,7 @@ function messRunProcess(array $command, ?callable $onRead, ?callable $onWrite): 
         $error = stream_get_contents($pipes[2]);
         fclose($pipes[2]);
         $code = proc_close($process);
+        $processClosed = true;
         if ($code !== 0) {
             throw new RuntimeException('MySQL utility failed (exit '.$code.'): '.trim((string) $error));
         }
@@ -133,8 +135,10 @@ function messRunProcess(array $command, ?callable $onRead, ?callable $onWrite): 
         foreach ($pipes as $pipe) {
             if (is_resource($pipe)) fclose($pipe);
         }
-        proc_terminate($process);
-        proc_close($process);
+        if (! $processClosed && is_resource($process)) {
+            proc_terminate($process);
+            proc_close($process);
+        }
         throw $e;
     }
 }
