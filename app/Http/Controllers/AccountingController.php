@@ -280,7 +280,11 @@ class AccountingController extends Controller
         $users = DB::table('users')
             ->select('id', 'name', 'role', 'status', 'joined_on', 'created_at')
             ->where(function ($query) use ($lastDay): void {
-                $query->whereNull('joined_on')->orWhere('joined_on', '<=', $lastDay);
+                $query->where('joined_on', '<=', $lastDay)
+                    ->orWhere(function ($sub) use ($lastDay): void {
+                        $sub->whereNull('joined_on')
+                            ->whereDate('created_at', '<=', $lastDay);
+                    });
             })
             ->orderBy('id')->get();
 
