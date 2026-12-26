@@ -1,6 +1,6 @@
 /* Only public static assets are cached. Never cache authenticated HTML, redirects or financial data. */
 'use strict';
-const CACHE = 'home-mess-static-v2';
+const CACHE = 'home-mess-static-v3';
 const ROOT = new URL('./', self.location.href);
 const FILES = [
  'offline.html','assets/css/app.css','assets/js/bazar.js',
