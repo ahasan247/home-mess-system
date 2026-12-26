@@ -6,10 +6,21 @@
     <meta name="theme-color" content="#0f766e">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>@yield('title', 'Home Mess') | Home Mess System</title>
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="apple-mobile-web-app-title" content="Home Mess">
+    <link rel="manifest" href="{{ asset('manifest.webmanifest') }}">
+    <link rel="icon" href="{{ asset('assets/icons/icon-192.png') }}" type="image/png" sizes="192x192">
+    <link rel="apple-touch-icon" href="{{ asset('assets/icons/apple-touch-icon.png') }}">
     <link rel="stylesheet" href="{{ asset('assets/css/app.css') }}">
 </head>
 <body>
     @yield('content')
     @yield('scripts')
+    <script src="{{ asset('assets/js/pwa.js') }}"
+        data-home-mess-pwa
+        data-sw-url="{{ asset('sw.js') }}"
+        data-scope-url="{{ rtrim(url('/'), '/') }}/"
+        defer></script>
 </body>
 </html>

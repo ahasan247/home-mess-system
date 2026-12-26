@@ -3,6 +3,7 @@
 use App\Http\Middleware\EnsureActiveMember;
 use App\Http\Middleware\EnsureAdmin;
 use App\Http\Middleware\EnsureAuthenticated;
+use App\Http\Middleware\PreventSensitiveCaching;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -14,6 +15,7 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        $middleware->web(append: [PreventSensitiveCaching::class]);
         $middleware->alias([
             'mess.auth' => EnsureAuthenticated::class,
             'mess.admin' => EnsureAdmin::class,
