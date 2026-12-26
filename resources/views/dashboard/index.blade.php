@@ -7,11 +7,9 @@
     @include('partials.topbar')
 
     <section class="dashboard-main">
-        <p class="eyebrow">YOUR WORKSPACE</p>
         <div class="dashboard-heading">
             <div>
                 <h1>Hello, {{ $user->name }}</h1>
-                <p class="muted">You are signed in as {{ ucfirst($user->role) }}.</p>
             </div>
             <span class="status-pill {{ $user->status === 'active' ? 'active' : 'inactive' }}">
                 {{ ucfirst($user->status) }}
@@ -20,8 +18,6 @@
 
         @if ($user->status === 'inactive')
             <div class="notice">Your account is read-only. You can review your own historical Meal, Bazar, House and Report records.</div>
-        @else
-            <div class="notice success">Daily Meals, Bazar, Deposits, House Billing, Development Fund and Monthly Reports are available.</div>
         @endif
 
         @if ($stats !== null)
@@ -35,7 +31,6 @@
         @if ($stats !== null)
             <section class="workspace-card admin-shortcuts">
                 <h2>Admin Management</h2>
-                <p class="muted">Manage members and available meal menus.</p>
                 <div class="action-row">
                     <a class="btn btn-primary" href="{{ route('admin.members.index') }}">Manage Members</a>
                     <a class="btn btn-outline" href="{{ route('admin.menus.index') }}">Menu Catalog</a>
