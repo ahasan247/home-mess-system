@@ -223,3 +223,153 @@ border:1px solid #c7ddd8;box-shadow:0 8px 30px #12394544}
 font:inherit;font-weight:700;font-size:.81rem;padding:9px 12px;cursor:pointer}
 .hm-install-banner .hm-install-close{background:transparent;color:#56757a;font-size:1.4rem;padding:5px 7px}
 @media(max-width:470px){.hm-install-banner{gap:7px;padding:8px}.hm-install-banner img{width:32px;height:32px}}
+
+
+/* 2026-12 mobile app shell: persistent desktop sidebar, touch-friendly mobile drawer. */
+html,body{max-width:100%;overflow-x:clip}
+.dashboard-shell,.dashboard-main,.admin-container,.admin-panel{min-width:0}
+.hm-sidebar{
+  position:fixed;inset:0 auto 0 0;width:256px;height:100dvh;z-index:120;
+  display:flex;flex-direction:column;background:#fff;border-right:1px solid var(--line);
+  box-shadow:1px 0 22px rgba(20,58,68,.025);
+}
+.hm-sidebar-head{display:flex;align-items:center;justify-content:space-between;padding:24px 18px 18px;border-bottom:1px solid var(--line)}
+.hm-sidebar-brand,.hm-mobile-brand{display:flex;align-items:center;gap:10px;color:var(--ink);font-size:1.02rem;font-weight:800;text-decoration:none;letter-spacing:-.03em;white-space:nowrap}
+.hm-sidebar-brand .brand-mini,.hm-mobile-brand .brand-mini{flex:0 0 36px;height:36px;width:36px}
+.hm-side-links{display:flex;flex-direction:column;gap:3px;overflow:auto;min-height:0;flex:1;padding:14px 12px;scrollbar-width:thin}
+.hm-nav-group{padding:15px 13px 6px;color:#8b9da3;font-size:.66rem;font-weight:800;letter-spacing:.12em;text-transform:uppercase}
+.hm-side-links a{display:flex;align-items:center;gap:12px;border-radius:11px;padding:10px 12px;min-height:43px;flex-shrink:0;text-decoration:none;color:#526875;font-size:.87rem;font-weight:650;transition:background .15s,color .15s}
+.hm-side-links a:hover{background:#f2f8f7;color:var(--brand-dark)}
+.hm-side-links a[aria-current="page"]{background:#e9f5f2;color:#126b61;font-weight:800}
+.hm-link-icon{display:grid;place-items:center;flex:0 0 22px;font-size:1.12rem;line-height:1;color:inherit}
+.hm-sidebar-foot{border-top:1px solid var(--line);padding:14px 16px 18px;flex-shrink:0}
+.hm-nav-account{display:flex;align-items:center;gap:10px;margin-bottom:11px;min-width:0}
+.hm-account-avatar{width:34px;height:34px;flex:none;display:grid;place-items:center;border-radius:50%;background:#dff2ed;color:var(--brand-dark);font-weight:800}
+.hm-account-meta{display:flex;flex-direction:column;min-width:0;line-height:1.35}
+.hm-account-meta strong{font-size:.8rem;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+.hm-account-meta small{font-size:.72rem;color:var(--muted)}
+.hm-signout{display:block;width:100%;padding:10px 12px;border-radius:10px;border:1px solid #c7dedb;background:#fff;color:var(--brand);font:inherit;font-size:.84rem;font-weight:700;cursor:pointer;min-height:42px}
+.hm-signout:hover{background:#f0f8f6}
+.hm-mobile-header,.hm-bottom-nav,.hm-menu-close,.hm-nav-backdrop{display:none}
+.hm-menu-toggle,.hm-menu-close{appearance:none;border:0;background:transparent;color:var(--ink);padding:8px;border-radius:11px;cursor:pointer}
+.hm-menu-toggle:focus-visible,.hm-menu-close:focus-visible,.hm-side-links a:focus-visible,.hm-bottom-nav a:focus-visible{outline:3px solid #7acfc2;outline-offset:2px}
+.dashboard-shell{padding-left:256px}
+
+@media(max-width:900px){
+  .dashboard-shell{padding-left:0}
+  .hm-mobile-header{
+    display:flex;align-items:center;justify-content:space-between;gap:12px;
+    position:sticky;top:0;z-index:100;min-height:62px;
+    padding:8px max(14px,env(safe-area-inset-right)) 8px max(14px,env(safe-area-inset-left));
+    background:rgba(255,255,255,.97);border-bottom:1px solid var(--line);
+    -webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);
+  }
+  .hm-menu-toggle,.hm-menu-close{display:grid;place-items:center;min-width:44px;min-height:44px}
+  .hm-sidebar{
+    width:min(82vw,295px);max-width:100%;transform:translateX(-102%);
+    transition:transform .22s ease,visibility .22s ease;visibility:hidden;
+    padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom);
+    box-shadow:12px 0 40px rgba(15,45,56,.16)
+  }
+  .hm-nav-open .hm-sidebar{transform:translateX(0);visibility:visible}
+  .hm-nav-open{overflow:hidden}
+  .hm-nav-backdrop:not([hidden]){display:block;position:fixed;inset:0;z-index:110;background:rgba(9,34,43,.48)}
+  .hm-sidebar-head{padding:14px 14px 12px}
+  .hm-side-links{padding:10px 12px}
+  .hm-sidebar-foot{padding-bottom:14px}
+  .dashboard-main,.admin-container{padding-bottom:calc(92px + env(safe-area-inset-bottom))}
+}
+@media(max-width:700px){
+  .hm-bottom-nav{
+    display:grid;grid-template-columns:repeat(4,minmax(0,1fr));position:fixed;bottom:0;left:0;right:0;
+    z-index:105;min-height:calc(62px + env(safe-area-inset-bottom));
+    padding:5px max(8px,env(safe-area-inset-right)) calc(4px + env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left));
+    background:#fff;border-top:1px solid #e2eaed;box-shadow:0 -8px 24px rgba(10,41,49,.06)
+  }
+  .hm-bottom-nav a{display:flex;align-items:center;justify-content:center;flex-direction:column;gap:1px;min-width:0;min-height:48px;color:#70848c;border-radius:11px;text-decoration:none;font-weight:700}
+  .hm-bottom-nav a>span{font-size:1.35rem;line-height:1.2}
+  .hm-bottom-nav a>small{font-size:.66rem}
+  .hm-bottom-nav a[aria-current="page"]{color:var(--brand-dark);background:#eaf6f3}
+  .admin-container{padding:17px 12px calc(94px + env(safe-area-inset-bottom))}
+  .dashboard-main{padding:18px 12px calc(94px + env(safe-area-inset-bottom))}
+  .admin-heading{margin-bottom:13px;gap:10px}
+  .admin-heading h1{font-size:1.55rem;line-height:1.15}
+  .admin-heading .muted{font-size:.8rem}
+  .admin-panel,.workspace-card{padding:16px;border-radius:16px;margin-bottom:13px}
+  .workspace-card{padding:17px}
+  .notice{padding:10px 12px;margin-bottom:12px;font-size:.82rem;border-radius:10px}
+  .eyebrow{font-size:.67rem;letter-spacing:.11em;margin-bottom:6px}
+  .form-hint,.meal-hint{font-size:.75rem}
+  .auth-panel{max-width:100%}
+  .module-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:12px}
+  .module-tile{padding:13px;min-width:0}
+  .module-tile small{line-height:1.25}
+  .hm-install-banner{bottom:calc(76px + env(safe-area-inset-bottom))}
+}
+@media(max-width:380px){
+  .hm-mobile-brand{font-size:.96rem}
+  .admin-container,.dashboard-main{padding-left:10px;padding-right:10px}
+  .admin-panel{padding:13px}
+}
+
+/* Meals: compact controls, no overflow, clear member data hierarchy. */
+.meal-top{margin-bottom:12px}
+.meal-date-toolbar{display:grid;grid-template-columns:44px minmax(0,1fr) 66px 44px;gap:8px;align-items:center}
+.meal-date-toolbar .date-input{min-width:0}
+.meal-date-toolbar .date-input label{margin-bottom:4px}
+.meal-date-toolbar input{min-width:0;width:100%;height:44px;max-width:100%;padding:8px 8px;font-size:1rem}
+.meal-date-toolbar .btn{min-width:0;min-height:44px;height:44px;padding:8px 10px;white-space:nowrap}
+.meal-date-toolbar .meal-date-nav{font-size:1.75rem;line-height:1;min-height:44px;height:44px;padding:2px;display:flex;align-items:center;justify-content:center}
+.meal-date-nav.is-disabled{background:#f6f8f8;color:#b1bec3;border:1px solid var(--line);border-radius:12px}
+.visually-hidden{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;white-space:nowrap!important;border:0!important}
+.meal-header-row{flex-wrap:nowrap;align-items:start;gap:8px;margin-bottom:11px}
+.meal-header-row>div{min-width:0}
+.meal-header-row .muted{font-size:.78rem}
+.meal-slot-badge{flex:none;white-space:nowrap}
+.meal-menu-form .form-group{min-width:0}
+.meal-menu-form select{min-width:0}
+.meal-help{margin-top:9px;color:var(--muted);font-size:.76rem}
+.meal-help summary{color:var(--brand);cursor:pointer;font-weight:700}
+.meal-help p{margin:6px 0 0}
+.meal-summary-table tr:last-child td{border:0}
+
+@media(max-width:720px){
+  .meal-date-toolbar{align-items:center}
+  .meal-date-toolbar .date-input{flex:initial}
+  .meal-date-toolbar input{width:100%}
+  .meal-row{grid-template-columns:minmax(0,1.5fr) minmax(0,.75fr) minmax(44px,.46fr);gap:8px;padding:12px}
+  .meal-person{grid-column:1/-1;min-width:0;padding-bottom:2px}
+  .meal-row>div:nth-of-type(2){grid-column:1}
+  .meal-row>div:nth-of-type(3){grid-column:2}
+  .meal-row .meal-units{grid-column:3;text-align:right;align-self:end;padding-bottom:7px}
+  .meal-row select,.meal-row input{min-width:0;font-size:1rem;height:43px}
+  .meal-row label{display:block;white-space:nowrap;font-size:.72rem}
+  .meal-menu-form{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:end}
+  .meal-menu-form .form-group{min-width:0}
+  .meal-menu-form .btn{white-space:nowrap;min-height:44px;padding:8px 12px;width:auto}
+  .meal-attendance-title{margin-top:13px;margin-bottom:8px}
+  .meal-save{display:block;width:100%;margin-top:12px}
+  .meal-summary-bar{margin-top:10px;padding-top:10px}
+  .meal-header-row h2{font-size:1.12rem}
+  .meal-header-row .meal-slot-badge{font-size:.68rem;padding:5px 8px}
+  .meal-summary-table thead{display:none}
+  .meal-summary-table tbody{display:block}
+  .meal-summary-table tr{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"name units" "own guest";column-gap:10px;row-gap:1px;border-bottom:1px solid var(--line);padding:10px 0}
+  .meal-summary-table td{border:0;padding:1px 4px;font-size:.78rem}
+  .meal-summary-table td:first-child{grid-area:name;font-size:.84rem;min-width:0}
+  .meal-summary-table td:nth-child(2){grid-area:own;color:var(--muted)}
+  .meal-summary-table td:nth-child(2):before{content:"Own: "}
+  .meal-summary-table td:nth-child(3){grid-area:guest;color:var(--muted);text-align:right}
+  .meal-summary-table td:nth-child(3):before{content:"Guests: "}
+  .meal-summary-table td:last-child{grid-area:units;text-align:right;color:var(--brand)}
+  .meal-summary-table tr .empty-state{grid-column:1/-1;grid-area:auto;text-align:center}
+}
+@media(max-width:360px){
+  .meal-date-toolbar{grid-template-columns:42px minmax(0,1fr) 42px;gap:7px}
+  .meal-date-toolbar .date-input{grid-column:2;grid-row:1}
+  .meal-date-toolbar .meal-date-nav:last-child{grid-column:3;grid-row:1}
+  .meal-date-toolbar .meal-date-view{grid-column:1/-1;grid-row:2}
+  .meal-menu-form{grid-template-columns:1fr}
+  .meal-menu-form .btn{width:100%}
+}
+@media(prefers-reduced-motion:reduce){.hm-sidebar{transition:none}}
