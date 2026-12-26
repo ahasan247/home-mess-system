@@ -132,3 +132,41 @@ Route::middleware(['mess.auth', 'mess.admin'])->group(function (): void {
     Route::post('/development-fund/expenses/{expense}/cancel', [\App\Http\Controllers\HouseController::class, 'cancelExpense'])
         ->whereNumber('expense')->name('fund.expense.cancel');
 });
+
+
+Route::middleware('mess.auth')->group(function (): void {
+    Route::get('/reports', [\App\Http\Controllers\AccountingController::class, 'report'])
+        ->name('reports.index');
+    Route::get('/reports/export/{format}', [\App\Http\Controllers\AccountingController::class, 'exportReport'])
+        ->whereIn('format', ['pdf', 'xlsx'])->name('reports.export');
+    Route::get('/settlements/{settlement}/receipt.pdf',
+        [\App\Http\Controllers\AccountingController::class, 'settlementReceipt'])
+        ->whereNumber('settlement')->name('settlement.receipt');
+    Route::get('/my-settlement',
+        [\App\Http\Controllers\AccountingController::class, 'mySettlement'])
+        ->name('settlement.my-receipt');
+});
+
+Route::middleware(['mess.auth', 'mess.admin'])->group(function (): void {
+    Route::get('/admin/closing', [\App\Http\Controllers\AccountingController::class, 'closing'])
+        ->name('closing.index');
+    Route::post('/admin/closing/close', [\App\Http\Controllers\AccountingController::class, 'closeMonth'])
+        ->name('closing.close');
+    Route::post('/admin/closing/reopen', [\App\Http\Controllers\AccountingController::class, 'reopenMonth'])
+        ->name('closing.reopen');
+    Route::post('/admin/closing/bazar-opening',
+        [\App\Http\Controllers\AccountingController::class, 'saveBazarOpening'])
+        ->name('closing.bazar-opening');
+
+    Route::get('/admin/settlements', [\App\Http\Controllers\AdminController::class, 'settlements'])
+        ->name('admin.settlements.index');
+    Route::get('/admin/settlements/member/{member}',
+        [\App\Http\Controllers\AdminController::class, 'settlementForm'])
+        ->whereNumber('member')->name('admin.settlements.member');
+    Route::post('/admin/settlements/member/{member}/prepare',
+        [\App\Http\Controllers\AdminController::class, 'prepareSettlement'])
+        ->whereNumber('member')->name('admin.settlements.prepare');
+    Route::post('/admin/settlements/{settlement}/confirm',
+        [\App\Http\Controllers\AdminController::class, 'confirmSettlement'])
+        ->whereNumber('settlement')->name('admin.settlements.confirm');
+});
