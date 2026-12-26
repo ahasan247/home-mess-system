@@ -272,6 +272,472 @@ class AccountingController extends Controller
             ->with('status', $updated.' open accounting month(s) recalculated. Later open months received refreshed carry-forward balances.');
     }
 
+
+    /**
+     * Preview the exact monthly figures without creating or updating any records.
+     * Only internal callers may use this; HTTP access is restricted by routes.
+     */
+    public function projectionForMonth(string $month): array
+    {
+        return $this->buildProjection($this->validatedMonth($month))[$month];
+    }
+
+    public function closing(Request $request): View
+    {
+        $actor = $request->attributes->get('mess_user');
+        $this->lockAdmin((int) $actor->id);
+        $month = $this->monthFromRequest($request);
+        $plan = $this->projectionForMonth($month);
+        $period = DB::table('monthly_periods')->where('period_month', $month.'-01')->first();
+        $assessment = $this->assessClosing($month, $plan);
+
+        $bazarOpening = DB::table('opening_fund_balances as f')
+            ->join('monthly_periods as p', 'p.id', '=', 'f.period_id')
+            ->where('p.period_month', '2027-01-01')
+            ->where('f.fund_type', 'bazar_fund')
+            ->first(['f.opening_amount', 'f.evidence_note', 'f.verified_by']);
+
+        return view('accounting.closing', [
+            'actor' => $actor,
+            'month' => $month,
+            'plan' => $plan,
+            'period' => $period,
+            'issues' => $assessment['issues'],
+            'warnings' => $assessment['warnings'],
+            'bazarOpening' => $bazarOpening,
+            'previousMonth' => \Carbon\CarbonImmutable::parse($month.'-01')->subMonth()->format('Y-m'),
+            'nextMonth' => \Carbon\CarbonImmutable::parse($month.'-01')->addMonth()->format('Y-m'),
+        ]);
+    }
+
+    public function saveBazarOpening(Request $request): RedirectResponse
+    {
+        $data = $request->validate([
+            'opening_amount' => ['required', 'regex:/\A-?(?:0|[1-9]\d{0,13})(?:\.\d{1,2})?\z/D'],
+            'evidence_note' => ['required', 'string', 'max:500'],
+        ]);
+        $note = trim($data['evidence_note']);
+        if ($note === '') {
+            throw ValidationException::withMessages(['evidence_note' => 'Verification evidence is required.']);
+        }
+
+        $actorId = (int) $request->attributes->get('mess_user')->id;
+        $amount = MessHelper::centsToMoney(MessHelper::signedMoneyToCents($data['opening_amount']));
+
+        DB::transaction(function () use ($request, $actorId, $amount, $note): void {
+            $this->lockAdmin($actorId);
+
+            $period = DB::table('monthly_periods')
+                ->where('period_month', '2027-01-01')->lockForUpdate()->first();
+            abort_unless($period && $period->status === 'open', 403,
+                'January must be open to verify opening balances.');
+
+            if (DB::table('monthly_periods')->where('period_month', '>', '2027-01-01')
+                ->where('status', 'closed')->exists()) {
+                throw ValidationException::withMessages([
+                    'opening_amount' => 'Reopen later closed months before changing the January opening.',
+                ]);
+            }
+
+            $previous = DB::table('opening_fund_balances')
+                ->where('period_id', $period->id)
+                ->where('fund_type', 'bazar_fund')
+                ->lockForUpdate()->first();
+
+            $attributes = [
+                'opening_amount' => $amount,
+                'evidence_note' => $note,
+                'verified_by' => $actorId,
+                'verified_at' => now(),
+                'updated_at' => now(),
+            ];
+
+            if ($previous) {
+                DB::table('opening_fund_balances')->where('id', $previous->id)->update($attributes);
+                $id = (int) $previous->id;
+            } else {
+                $id = DB::table('opening_fund_balances')->insertGetId($attributes + [
+                    'period_id' => $period->id,
+                    'fund_type' => 'bazar_fund',
+                    'entered_by' => $actorId,
+                    'created_at' => now(),
+                ]);
+            }
+
+            $this->audit($request, $actorId, (int) $period->id, 'bazar.fund.opening.verified',
+                'opening_fund_balances', $id,
+                $previous ? ['amount' => $previous->opening_amount] : null,
+                ['amount' => $amount, 'evidence' => $note]);
+        }, 3);
+
+        return redirect()->route('closing.index', ['month' => '2027-01'])
+            ->with('status', 'Verified Common Bazar Fund opening saved. No deposit or cash movement created.');
+    }
+
+    public function closeMonth(Request $request): RedirectResponse
+    {
+        $data = $request->validate([
+            'month' => ['required', 'date_format:Y-m'],
+            'acknowledge' => ['accepted'],
+        ]);
+        $month = $this->validatedMonth($data['month']);
+        $actorId = (int) $request->attributes->get('mess_user')->id;
+
+        DB::transaction(function () use ($request, $month, $actorId): void {
+            $this->lockAdmin($actorId);
+
+            $periods = DB::table('monthly_periods')
+                ->where('period_month', '>=', '2027-01-01')
+                ->where('period_month', '<=', $month.'-01')
+                ->orderBy('period_month')
+                ->lockForUpdate()->get(['id', 'period_month', 'status']);
+
+            $period = $periods->firstWhere('period_month', $month.'-01');
+            if (! $period || $period->status !== 'open') {
+                throw ValidationException::withMessages([
+                    'month' => 'An existing open accounting month is required to close.',
+                ]);
+            }
+            if (DB::table('monthly_periods')
+                ->where('period_month', '>', $month.'-01')
+                ->where('status', 'closed')->exists()) {
+                throw ValidationException::withMessages([
+                    'month' => 'Close or reopen months in chronological order. A later month is already closed.',
+                ]);
+            }
+
+            $plan = $this->projectionForMonth($month);
+            $assessment = $this->assessClosing($month, $plan);
+            if ($assessment['issues']) {
+                throw ValidationException::withMessages([
+                    'month' => 'Pre-close validation failed: '.implode(' | ', array_slice($assessment['issues'], 0, 5)),
+                ]);
+            }
+
+            // Recompute the closing snapshot while the period lock is held.
+            $this->storeSummary($request, $period, $plan, $actorId);
+
+            $house = app(\App\Http\Controllers\HouseController::class);
+            $now = now();
+            foreach ($plan['members'] as $row) {
+                $balance = $house->balanceForMonth($row['member_id'], $month);
+                DB::table('monthly_member_summaries')
+                    ->where('period_id', $period->id)
+                    ->where('member_id', $row['member_id'])
+                    ->update([
+                        'house_opening_due' => $balance['opening'],
+                        'house_charges' => $balance['charges'],
+                        'house_payments' => $balance['payments'],
+                        'house_closing_due' => $balance['closing'],
+                        'calculated_at' => $now,
+                        'updated_at' => $now,
+                    ]);
+            }
+
+            $fields = [
+                'status' => 'closed',
+                'closed_by' => $actorId,
+                'closed_at' => $now,
+                'updated_at' => $now,
+            ];
+            if ($month === '2027-01') {
+                $fields['opening_approved_by'] = $actorId;
+                $fields['opening_approved_at'] = $now;
+            }
+
+            DB::table('monthly_periods')->where('id', $period->id)->update($fields);
+            $this->audit($request, $actorId, (int) $period->id, 'month.closed',
+                'monthly_periods', (int) $period->id,
+                ['status' => 'open'], [
+                    'status' => 'closed',
+                    'period_month' => $month,
+                    'bazar_expense' => $plan['expense'],
+                    'meal_units' => $plan['total_units'],
+                    'allocated_meal_cost' => $plan['allocated'],
+                    'member_count' => count($plan['members']),
+                    'warnings' => $assessment['warnings'],
+                ]);
+        }, 3);
+
+        return redirect()->route('closing.index', ['month' => $month])
+            ->with('status', $month.' successfully closed and its Meal/House snapshots preserved.');
+    }
+
+    public function reopenMonth(Request $request): RedirectResponse
+    {
+        $data = $request->validate([
+            'month' => ['required', 'date_format:Y-m'],
+            'reason' => ['required', 'string', 'max:500'],
+        ]);
+        $reason = trim($data['reason']);
+        if ($reason === '') {
+            throw ValidationException::withMessages(['reason' => 'A reason for reopening is required.']);
+        }
+
+        $month = $this->validatedMonth($data['month']);
+        $actorId = (int) $request->attributes->get('mess_user')->id;
+        $refreshed = DB::transaction(function () use ($request, $month, $reason, $actorId): int {
+            $this->lockAdmin($actorId);
+            $period = DB::table('monthly_periods')
+                ->where('period_month', $month.'-01')
+                ->lockForUpdate()->first();
+
+            abort_unless($period && $period->status === 'closed', 403,
+                'Only a closed month can be reopened.');
+
+            if (DB::table('monthly_periods')
+                ->where('period_month', '>', $period->period_month)
+                ->where('status', 'closed')->exists()) {
+                throw ValidationException::withMessages([
+                    'month' => 'Reopen the latest closed month first. Later closed periods remain protected.',
+                ]);
+            }
+
+            DB::table('monthly_periods')->where('id', $period->id)->update([
+                'status' => 'open',
+                'reopened_by' => $actorId,
+                'reopened_at' => now(),
+                'reopen_reason' => $reason,
+                'reopen_count' => DB::raw('reopen_count + 1'),
+                'updated_at' => now(),
+            ]);
+
+            $this->audit($request, $actorId, (int) $period->id, 'month.reopened',
+                'monthly_periods', (int) $period->id, [
+                    'status' => 'closed', 'previously_closed_at' => $period->closed_at,
+                ], [
+                    'status' => 'open', 'reason' => $reason,
+                    'reopen_count' => (int) $period->reopen_count + 1,
+                ]);
+
+            $last = DB::table('monthly_periods')
+                ->where('period_month', '>=', $month.'-01')
+                ->orderByDesc('period_month')->value('period_month');
+
+            $through = substr((string) ($last ?? $period->period_month), 0, 7);
+            $projection = $this->buildProjection($through);
+            $months = DB::table('monthly_periods')
+                ->where('period_month', '>=', $month.'-01')
+                ->orderBy('period_month')
+                ->lockForUpdate()->get();
+
+            $updated = 0;
+            foreach ($months as $openPeriod) {
+                if ($openPeriod->status !== 'open') {
+                    continue;
+                }
+                $plan = $projection[substr($openPeriod->period_month, 0, 7)] ?? null;
+                if (! $plan || $plan['unallocated_cents'] > 0 || $plan['missing_openings']) {
+                    // Unfinished open periods remain available for corrections.
+                    // Their stored summaries are withdrawn rather than shown as current.
+                    DB::table('monthly_member_summaries')
+                        ->where('period_id', $openPeriod->id)->delete();
+                    DB::table('monthly_meal_summaries')
+                        ->where('period_id', $openPeriod->id)->delete();
+                    continue;
+                }
+
+                $this->storeSummary($request, $openPeriod, $plan, $actorId);
+                $house = app(\App\Http\Controllers\HouseController::class);
+                foreach ($plan['members'] as $row) {
+                    $houseBalance = $house->balanceForMonth($row['member_id'], $plan['month']);
+                    DB::table('monthly_member_summaries')
+                        ->where('period_id', $openPeriod->id)
+                        ->where('member_id', $row['member_id'])
+                        ->update([
+                            'house_opening_due' => $houseBalance['opening'],
+                            'house_charges' => $houseBalance['charges'],
+                            'house_payments' => $houseBalance['payments'],
+                            'house_closing_due' => $houseBalance['closing'],
+                            'calculated_at' => now(),
+                            'updated_at' => now(),
+                        ]);
+                }
+                $updated++;
+            }
+
+            return $updated;
+        }, 3);
+
+        return redirect()->route('closing.index', ['month' => $month])
+            ->with('status', $month.' reopened with audit reason. '.$refreshed
+                .' open monthly snapshot(s) refreshed; subsequent corrections require recalculation before reclose.');
+    }
+
+    /** @return array{issues:array<int,string>, warnings:array<int,string>} */
+    private function assessClosing(string $month, array $plan): array
+    {
+        $issues = [];
+        $warnings = [];
+        $first = \Carbon\CarbonImmutable::parse($month.'-01', 'Asia/Dhaka');
+        $end = $first->endOfMonth();
+
+        if ($end->greaterThanOrEqualTo(now('Asia/Dhaka')->startOfDay())) {
+            $issues[] = 'The full accounting month must finish before closing.';
+        }
+
+        $period = DB::table('monthly_periods')->where('period_month', $month.'-01')
+            ->first(['id', 'status']);
+
+        if (! $period) {
+            $issues[] = 'The accounting period does not exist.';
+        }
+
+        // Enforce chronological close, including months not yet created.
+        for ($cursor = \Carbon\CarbonImmutable::parse('2027-01-01');
+             $cursor < $first; $cursor = $cursor->addMonth()) {
+            $previousStatus = DB::table('monthly_periods')
+                ->where('period_month', $cursor->toDateString())->value('status');
+            if ($previousStatus !== 'closed') {
+                $issues[] = $cursor->format('Y-m').' must be closed first.';
+                break;
+            }
+        }
+
+        if ($plan['unallocated_cents'] > 0) {
+            $issues[] = 'Bazar expense cannot be allocated without weighted meal units.';
+        }
+        if ($plan['difference'] !== '0.00') {
+            $issues[] = 'Allocated member meal costs do not reconcile to the Bazar expense.';
+        }
+        if ($plan['missing_openings']) {
+            $issues[] = 'Some January 2027 signed meal openings are not verified.';
+        }
+
+        $januaryId = DB::table('monthly_periods')
+            ->where('period_month', '2027-01-01')->value('id');
+        if ($januaryId) {
+            $fundOpenings = DB::table('opening_fund_balances')
+                ->where('period_id', $januaryId)
+                ->whereNotNull('verified_by')
+                ->pluck('opening_amount', 'fund_type');
+
+            foreach (['bazar_fund', 'development_fund'] as $fund) {
+                if (! $fundOpenings->has($fund)) {
+                    $issues[] = 'Missing verified January opening for '.$fund.'.';
+                }
+            }
+
+            $cutover = $this->historicalMembers();
+            foreach ($cutover as $member) {
+                $verified = DB::table('audit_logs')
+                    ->where('entity_type', 'opening_member_balances')
+                    ->where('entity_id', $member->id)
+                    ->where('action', 'house.opening.saved')->exists();
+                if (! $verified) {
+                    $issues[] = 'House opening has not been verified for '.$member->name.'.';
+                    if (count($issues) > 20) {
+                        break;
+                    }
+                }
+            }
+        } else {
+            $issues[] = 'January 2027 opening accounting period is missing.';
+        }
+
+        // Each eligible member must explicitly mark Eating or No meal (zero).
+        $sessions = DB::table('meal_sessions')
+            ->whereBetween('meal_date', [$first->toDateString(), $end->toDateString()])
+            ->get(['id', 'meal_date', 'meal_type']);
+        $slots = [];
+        foreach ($sessions as $session) {
+            $slots[$session->meal_date][$session->meal_type] = (int) $session->id;
+        }
+
+        $marked = [];
+        if ($sessions->isNotEmpty()) {
+            $entries = DB::table('meal_attendance')
+                ->whereIn('meal_session_id', $sessions->pluck('id'))
+                ->get(['meal_session_id', 'member_id']);
+            foreach ($entries as $entry) {
+                $marked[(int) $entry->meal_session_id][(int) $entry->member_id] = true;
+            }
+        }
+
+        $roster = DB::table('users')
+            ->select('id', 'name', 'role', 'status', 'joined_on', 'left_on', 'created_at')
+            ->where(function ($q) use ($end): void {
+                $q->whereNull('joined_on')
+                    ->orWhere('joined_on', '<=', $end->toDateString());
+            })->get();
+
+        $missingMenus = 0;
+        $missingAttendance = 0;
+        for ($day = $first; $day <= $end; $day = $day->addDay()) {
+            $date = $day->toDateString();
+            $eligible = [];
+            foreach ($roster as $member) {
+                $joined = $member->joined_on ?? substr((string) $member->created_at, 0, 10);
+                if ($joined <= $date && (! $member->left_on || $member->left_on >= $date)) {
+                    $eligible[] = (int) $member->id;
+                }
+            }
+            if (! $eligible) {
+                continue;
+            }
+
+            foreach (['lunch', 'dinner'] as $slot) {
+                $sessionId = $slots[$date][$slot] ?? null;
+                if (! $sessionId) {
+                    $missingMenus++;
+                    continue;
+                }
+                foreach ($eligible as $id) {
+                    if (empty($marked[$sessionId][$id])) {
+                        $missingAttendance++;
+                    }
+                }
+            }
+        }
+
+        if ($missingMenus) {
+            $issues[] = $missingMenus.' Lunch/Dinner menu slots are not selected for eligible days.';
+        }
+        if ($missingAttendance) {
+            $issues[] = $missingAttendance.' member attendance values are not explicitly recorded.';
+        }
+
+        if ($period) {
+            foreach (['bazar_entries' => 'bazar', 'manual_deposits' => 'manual_deposit'] as $table => $sourceType) {
+                $sourceRows = DB::table($table)->where('period_id', $period->id)
+                    ->where('status', 'active')->get(['id']);
+                foreach ($sourceRows as $source) {
+                    $active = DB::table('account_ledger_entries as l')
+                        ->where('l.source_type', $sourceType)
+                        ->where('l.source_id', $source->id)
+                        ->whereNull('l.reversal_of_id')
+                        ->whereNotExists(function ($q): void {
+                            $q->selectRaw('1')->from('account_ledger_entries as r')
+                                ->whereColumn('r.reversal_of_id', 'l.id');
+                        })->count();
+
+                    if ($active < 1 || $active > ($sourceType === 'bazar' ? 1 : 2)) {
+                        $issues[] = 'Ledger postings need reconciliation for '.$sourceType.' #'.$source->id.'.';
+                    }
+                }
+            }
+
+            $funds = DB::table('account_ledger_entries')
+                ->where('period_id', '<=', $period->id)
+                ->whereIn('account_type', ['bazar_fund', 'development_fund'])
+                ->select('account_type')->selectRaw('SUM(amount) AS balance')
+                ->groupBy('account_type')->get()->keyBy('account_type');
+
+            foreach (['bazar_fund', 'development_fund'] as $fund) {
+                $opening = $januaryId ? DB::table('opening_fund_balances')
+                    ->where('period_id', $januaryId)
+                    ->where('fund_type', $fund)->value('opening_amount') : '0.00';
+                $openingCents = MessHelper::signedMoneyToCents((string) ($opening ?? '0.00'));
+                $movement = MessHelper::signedMoneyToCents((string) ($funds->get($fund)?->balance ?? '0.00'));
+                if ($openingCents + $movement < 0) {
+                    $warnings[] = str_replace('_', ' ', ucfirst($fund)).' has a negative balance (allowed).';
+                }
+            }
+        }
+
+        return ['issues' => $issues, 'warnings' => $warnings];
+    }
+
     private function buildProjection(string $through): array
     {
         $this->validatedMonth($through);
