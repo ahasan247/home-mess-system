@@ -52,7 +52,7 @@ class HouseController extends Controller
         abort_unless($admin || (int) $actor->id === $member, 403);
 
         $month = $this->month($request);
-        $user = DB::table('users')->where('id', $member)->first(['id', 'name', 'role', 'status']);
+        $user = DB::table('users')->where('id', $member)->first(['id', 'name', 'role', 'status', 'joined_on', 'created_at']);
         abort_unless($user, 404);
 
         $period = DB::table('monthly_periods')->where('period_month', $month.'-01')->first();
@@ -88,7 +88,9 @@ class HouseController extends Controller
             'user' => $user, 'period' => $period, 'bill' => $bill, 'items' => $items,
             'payments' => $payments, 'allocations' => $allocations,
             'balance' => $this->balance($member, $month),
-            'openingExists' => $houseOpeningVerified,
+            'openingExists' => $houseOpeningVerified
+                || ($user->joined_on !== null && $user->joined_on >= '2027-01-01')
+                || ($user->joined_on === null && (string) $user->created_at >= '2027-01-01'),
         ]);
     }
 
