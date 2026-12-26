@@ -1,25 +1,33 @@
-<IfModule mod_rewrite.c>
-    <IfModule mod_negotiation.c>
-        Options -MultiViews -Indexes
-    </IfModule>
+<IfModule mod_negotiation.c>
+    Options -MultiViews
+</IfModule>
+Options -Indexes
 
+<IfModule mod_rewrite.c>
     RewriteEngine On
 
-    # Handle Authorization Header
+    # Preserve Authorization and XSRF headers.
     RewriteCond %{HTTP:Authorization} .
     RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
 
-    # Handle X-XSRF-Token Header
-    RewriteCond %{HTTP:x-xsrf-token} .
+    RewriteCond %{HTTP:X-XSRF-Token} .
     RewriteRule .* - [E=HTTP_X_XSRF_TOKEN:%{HTTP:X-XSRF-Token}]
 
-    # Redirect Trailing Slashes If Not A Folder...
-    RewriteCond %{REQUEST_FILENAME} !-d
-    RewriteCond %{REQUEST_URI} (.+)/$
-    RewriteRule ^ %1 [L,R=301]
+    # Requests explicitly targeting the public directory use Laravel's
+    # existing public/.htaccess.
+    RewriteRule ^public/ - [L]
 
-    # Send Requests To Front Controller...
-    RewriteCond %{REQUEST_FILENAME} !-d
-    RewriteCond %{REQUEST_FILENAME} !-f
+    # Serve web assets from public/ without exposing project source files.
+    RewriteRule ^(build|assets|css|js|images|img|fonts|storage)(/.*)?$ public/$1$2 [L,NC]
+    RewriteRule ^(favicon\.ico|robots\.txt|manifest\.webmanifest|sw\.js)$ public/$1 [L,NC]
+
+    # All other requests (including direct requests for private directories
+    # and files) go through Laravel's root front-controller proxy.
+    RewriteRule ^index\.php$ - [L]
     RewriteRule ^ index.php [L]
+</IfModule>
+
+# Without URL rewriting, refuse direct exposure of the project root.
+<IfModule !mod_rewrite.c>
+    Require all denied
 </IfModule>
