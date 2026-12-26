@@ -519,7 +519,7 @@ class AccountingController extends Controller
                 ], [
                     'status' => 'open', 'reason' => $reason,
                     'reopen_count' => (int) $period->reopen_count + 1,
-                ]);
+                ], $reason);
 
             $last = DB::table('monthly_periods')
                 ->where('period_month', '>=', $month.'-01')
@@ -1400,7 +1400,8 @@ class AccountingController extends Controller
 
     private function audit(
         Request $request, int $actorId, int $periodId, string $action,
-        string $entityType, int $entityId, ?array $old, array $new
+        string $entityType, int $entityId, ?array $old, array $new,
+        ?string $reason = null
     ): void {
         DB::table('audit_logs')->insert([
             'actor_id' => $actorId,
@@ -1410,6 +1411,7 @@ class AccountingController extends Controller
             'entity_id' => $entityId,
             'old_data' => $old === null ? null : json_encode($old, JSON_THROW_ON_ERROR),
             'new_data' => json_encode($new, JSON_THROW_ON_ERROR),
+            'reason' => $reason,
             'ip_address' => $request->ip(),
             'created_at' => now(),
         ]);
