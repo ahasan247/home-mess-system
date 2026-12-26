@@ -72,3 +72,16 @@ Route::middleware(['mess.auth', 'mess.admin'])->group(function (): void {
     Route::post('/deposits/{deposit}/cancel', [\App\Http\Controllers\BazarController::class, 'cancelDeposit'])
         ->whereNumber('deposit')->name('deposits.cancel');
 });
+
+
+Route::middleware('mess.auth')->group(function (): void {
+    Route::get('/accounting', [\App\Http\Controllers\AccountingController::class, 'index'])
+        ->name('accounting.index');
+});
+
+Route::middleware(['mess.auth', 'mess.admin'])->group(function (): void {
+    Route::post('/accounting/recalculate', [\App\Http\Controllers\AccountingController::class, 'recalculate'])
+        ->name('accounting.recalculate');
+    Route::post('/accounting/opening-meals', [\App\Http\Controllers\AccountingController::class, 'saveOpeningMeals'])
+        ->name('accounting.opening-meals.save');
+});

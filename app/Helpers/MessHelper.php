@@ -74,4 +74,134 @@ final class MessHelper
 
         return ($negative ? '−' : '').'৳'.$grouped.'.'.$fraction;
     }
+
+    /** Parse signed DECIMAL(16,2), including negative carry-forward balances. */
+    public static function signedMoneyToCents(string $amount): int
+    {
+        $negative = str_starts_with($amount, '-');
+        $cents = self::moneyToCents($negative ? substr($amount, 1) : $amount);
+
+        return $negative ? -$cents : $cents;
+    }
+
+    /** Parse DECIMAL(20,6) exactly, with an overflow guard for PHP integers. */
+    public static function unitsToMicros(string $units): int
+    {
+        if (! preg_match('/\A\d{1,14}(?:\.\d{1,6})?\z/D', $units)) {
+            throw new InvalidArgumentException('Invalid weighted meal units.');
+        }
+
+        [$whole, $fraction] = array_pad(explode('.', $units, 2), 2, '');
+        $wholeInt = (int) $whole;
+        if ($wholeInt > intdiv(PHP_INT_MAX - 999999, 1000000)) {
+            throw new InvalidArgumentException('Meal unit total exceeds supported range.');
+        }
+
+        return ($wholeInt * 1000000) + (int) str_pad($fraction, 6, '0');
+    }
+
+    public static function microsToUnits(int $micros): string
+    {
+        if ($micros < 0) {
+            throw new InvalidArgumentException('Meal units cannot be negative.');
+        }
+
+        return intdiv($micros, 1000000).'.'.str_pad(
+            (string) ($micros % 1000000), 6, '0', STR_PAD_LEFT
+        );
+    }
+
+    /**
+     * Exact floor(a*b/divisor) and its remainder without overflowing a*b.
+     * Preconditions: a >= 0 and 0 <= b <= divisor, divisor > 0.
+     */
+    private static function multiplyDivide(int $a, int $b, int $divisor): array
+    {
+        if ($a < 0 || $b < 0 || $divisor < 1 || $b > $divisor) {
+            throw new InvalidArgumentException('Invalid allocation operands.');
+        }
+
+        $bits = [];
+        for ($remaining = $a; $remaining > 0; $remaining = intdiv($remaining, 2)) {
+            $bits[] = $remaining % 2;
+        }
+
+        $quotient = 0;
+        $remainder = 0;
+
+        for ($i = count($bits) - 1; $i >= 0; $i--) {
+            $quotient *= 2;
+
+            if ($remainder >= $divisor - $remainder) {
+                $remainder -= $divisor - $remainder;
+                $quotient++;
+            } else {
+                $remainder += $remainder;
+            }
+
+            if ($bits[$i] === 1) {
+                if ($remainder >= $divisor - $b) {
+                    $remainder -= $divisor - $b;
+                    $quotient++;
+                } else {
+                    $remainder += $b;
+                }
+            }
+        }
+
+        return [$quotient, $remainder];
+    }
+
+    /**
+     * Largest-remainder allocation: sum(costs) === expense to the last paisa.
+     * Ties are resolved by ascending member ID for reproducible results.
+     *
+     * @param array<int, int> $unitsByMember Exact six-decimal units in millionths
+     * @return array<int, int> Allocated cost in cents
+     */
+    public static function allocateMealCents(int $expenseCents, array $unitsByMember): array
+    {
+        if ($expenseCents < 0) {
+            throw new InvalidArgumentException('Bazar expense cannot be negative.');
+        }
+
+        $totalUnits = 0;
+        foreach ($unitsByMember as $units) {
+            if ($units < 0 || $units > PHP_INT_MAX - $totalUnits) {
+                throw new InvalidArgumentException('Invalid total meal units.');
+            }
+            $totalUnits += $units;
+        }
+
+        if ($expenseCents > 0 && $totalUnits === 0) {
+            throw new InvalidArgumentException('Meal costs cannot be allocated without attendance.');
+        }
+
+        $costs = array_fill_keys(array_keys($unitsByMember), 0);
+        if ($expenseCents === 0) {
+            return $costs;
+        }
+
+        $ranks = [];
+        $assigned = 0;
+
+        foreach ($unitsByMember as $memberId => $units) {
+            [$base, $remainder] = self::multiplyDivide($expenseCents, $units, $totalUnits);
+            $costs[$memberId] = $base;
+            $assigned += $base;
+            $ranks[] = ['member_id' => (int) $memberId, 'remainder' => $remainder];
+        }
+
+        usort($ranks, fn (array $a, array $b): int =>
+            ($b['remainder'] <=> $a['remainder']) ?: ($a['member_id'] <=> $b['member_id'])
+        );
+
+        $unassigned = $expenseCents - $assigned;
+        for ($i = 0; $i < $unassigned; $i++) {
+            $costs[$ranks[$i]['member_id']]++;
+        }
+
+        return $costs;
+    }
+
 }
