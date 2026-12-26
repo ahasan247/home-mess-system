@@ -46,11 +46,22 @@ class BazarController extends Controller
             $monthlyExpense->where('shopper_id', $actor->id);
         }
 
-        $fundBalance = $active
-            ? DB::table('account_ledger_entries')
-                ->where('account_type', 'bazar_fund')
-                ->sum('amount')
-            : null;
+        $fundBalance = null;
+        if ($active) {
+            $opening = DB::table('opening_fund_balances as f')
+                ->join('monthly_periods as p', 'p.id', '=', 'f.period_id')
+                ->where('p.period_month', '2027-01-01')
+                ->where('f.fund_type', 'bazar_fund')
+                ->value('f.opening_amount');
+
+            $movement = (string) DB::table('account_ledger_entries')
+                ->where('account_type', 'bazar_fund')->sum('amount');
+
+            $fundBalance = MessHelper::centsToMoney(
+                MessHelper::signedMoneyToCents((string) ($opening ?? '0.00'))
+                + MessHelper::signedMoneyToCents($movement)
+            );
+        }
 
         $creditTotals = collect();
         if ($active) {
