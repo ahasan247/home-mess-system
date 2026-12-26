@@ -85,3 +85,50 @@ Route::middleware(['mess.auth', 'mess.admin'])->group(function (): void {
     Route::post('/accounting/opening-meals', [\App\Http\Controllers\AccountingController::class, 'saveOpeningMeals'])
         ->name('accounting.opening-meals.save');
 });
+
+
+// House details are private: controller enforces member ownership for every GET.
+Route::middleware('mess.auth')->group(function (): void {
+    Route::get('/house', [\App\Http\Controllers\HouseController::class, 'index'])->name('house.index');
+    Route::get('/house/members/{member}', [\App\Http\Controllers\HouseController::class, 'show'])
+        ->whereNumber('member')->name('house.show');
+});
+
+Route::middleware(['mess.auth', 'mess.active'])->group(function (): void {
+    Route::get('/development-fund', [\App\Http\Controllers\HouseController::class, 'fund'])
+        ->name('fund.index');
+});
+
+Route::middleware(['mess.auth', 'mess.admin'])->group(function (): void {
+    Route::get('/house/admin/members/{member}/defaults', [\App\Http\Controllers\HouseController::class, 'defaults'])
+        ->whereNumber('member')->name('house.defaults');
+    Route::post('/house/admin/members/{member}/defaults', [\App\Http\Controllers\HouseController::class, 'saveDefaults'])
+        ->whereNumber('member')->name('house.defaults.save');
+    Route::get('/house/admin/members/{member}/bill', [\App\Http\Controllers\HouseController::class, 'billForm'])
+        ->whereNumber('member')->name('house.bill.form');
+    Route::post('/house/admin/members/{member}/bill', [\App\Http\Controllers\HouseController::class, 'saveBill'])
+        ->whereNumber('member')->name('house.bill.save');
+    Route::get('/house/admin/members/{member}/payment', [\App\Http\Controllers\HouseController::class, 'paymentForm'])
+        ->whereNumber('member')->name('house.payment.form');
+    Route::post('/house/admin/members/{member}/payment', [\App\Http\Controllers\HouseController::class, 'savePayment'])
+        ->whereNumber('member')->name('house.payment.save');
+    Route::post('/house/admin/payments/{payment}/void', [\App\Http\Controllers\HouseController::class, 'voidPayment'])
+        ->whereNumber('payment')->name('house.payment.void');
+    Route::get('/house/admin/members/{member}/opening', [\App\Http\Controllers\HouseController::class, 'openingForm'])
+        ->whereNumber('member')->name('house.opening.form');
+    Route::post('/house/admin/members/{member}/opening', [\App\Http\Controllers\HouseController::class, 'saveOpening'])
+        ->whereNumber('member')->name('house.opening.save');
+
+    Route::post('/development-fund/opening', [\App\Http\Controllers\HouseController::class, 'saveFundOpening'])
+        ->name('fund.opening.save');
+    Route::get('/development-fund/expenses/create', [\App\Http\Controllers\HouseController::class, 'expenseForm'])
+        ->name('fund.expense.create');
+    Route::post('/development-fund/expenses', [\App\Http\Controllers\HouseController::class, 'saveExpense'])
+        ->name('fund.expense.save');
+    Route::get('/development-fund/expenses/{expense}/edit', [\App\Http\Controllers\HouseController::class, 'expenseForm'])
+        ->whereNumber('expense')->name('fund.expense.edit');
+    Route::put('/development-fund/expenses/{expense}', [\App\Http\Controllers\HouseController::class, 'saveExpense'])
+        ->whereNumber('expense')->name('fund.expense.update');
+    Route::post('/development-fund/expenses/{expense}/cancel', [\App\Http\Controllers\HouseController::class, 'cancelExpense'])
+        ->whereNumber('expense')->name('fund.expense.cancel');
+});
