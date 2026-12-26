@@ -32,3 +32,14 @@ Route::middleware(['mess.auth', 'mess.admin'])->prefix('admin')->name('admin.')-
     Route::put('/menus/{menu}', [\App\Http\Controllers\AdminController::class, 'updateMenu'])
         ->whereNumber('menu')->name('menus.update');
 });
+
+Route::middleware('mess.auth')->group(function (): void {
+    Route::get('/meals', [\App\Http\Controllers\MealController::class, 'index'])->name('meals.index');
+});
+
+Route::middleware(['mess.auth', 'mess.active'])->group(function (): void {
+    Route::post('/meals/menu', [\App\Http\Controllers\MealController::class, 'saveMenu'])
+        ->name('meals.menu.save');
+    Route::post('/meals/attendance', [\App\Http\Controllers\MealController::class, 'saveAttendance'])
+        ->name('meals.attendance.save');
+});

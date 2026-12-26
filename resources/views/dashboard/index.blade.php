@@ -4,13 +4,7 @@
 
 @section('content')
 <main class="dashboard-shell">
-    <header class="topbar">
-        <div class="brand-inline"><span class="brand-mini">HM</span> Home Mess</div>
-        <form method="POST" action="{{ route('logout') }}">
-            @csrf
-            <button class="btn btn-outline" type="submit">Sign out</button>
-        </form>
-    </header>
+    @include('partials.topbar')
 
     <section class="dashboard-main">
         <p class="eyebrow">YOUR WORKSPACE</p>
@@ -25,9 +19,9 @@
         </div>
 
         @if ($user->status === 'inactive')
-            <div class="notice">Your account is read-only. Historical account views will be available as their modules are released.</div>
+            <div class="notice">Your account is read-only. You can review your own historical meal attendance.</div>
         @else
-            <div class="notice success">Member and Menu Management are available for Admin. Meal, Bazar and billing modules are upcoming.</div>
+            <div class="notice success">Daily Meals are available. Bazar and billing modules are upcoming.</div>
         @endif
 
         @if ($stats !== null)
@@ -57,7 +51,7 @@
                 <p class="muted">No accounting period has been configured yet.</p>
             @endif
             <div class="module-grid">
-                <div class="module-tile"><span class="module-icon">🍽</span><strong>Meals</strong><small>Coming next</small></div>
+                <a class="module-tile module-link" href="{{ route('meals.index') }}"><span class="module-icon">🍽</span><strong>Meals</strong><small>Open daily meals</small></a>
                 <div class="module-tile"><span class="module-icon">🛒</span><strong>Bazar</strong><small>Coming next</small></div>
                 <div class="module-tile"><span class="module-icon">৳</span><strong>Accounts</strong><small>Coming next</small></div>
                 <div class="module-tile"><span class="module-icon">▤</span><strong>Reports</strong><small>Coming next</small></div>

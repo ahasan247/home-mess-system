@@ -86,3 +86,42 @@ select:focus{outline:3px solid rgba(15,118,110,.16);border-color:var(--brand)}
 .pagination-container{margin-top:18px}
 .member-cards{display:none}
 @media(max-width:700px){.admin-container{padding:22px 15px 60px}.admin-panel{padding:18px}.admin-list-wrap{overflow-x:auto}.admin-links{width:100%}.topbar{gap:10px;flex-wrap:wrap;padding:14px 15px}.form-grid{grid-template-columns:1fr}.admin-search{flex-direction:column;align-items:stretch}.admin-search input{min-width:100%}.admin-search .btn{width:100%}}
+
+
+/* Phase 3 — mobile-first daily meal management. */
+.module-link{text-decoration:none;color:inherit;transition:border-color .15s,transform .15s}
+.module-link:hover{border-color:#86c3b8;transform:translateY(-1px)}
+.meal-top{margin-bottom:20px}
+.meal-date-toolbar{display:flex;gap:9px;flex-wrap:wrap;align-items:end}
+.meal-date-toolbar label{margin:0 0 5px}
+.meal-date-toolbar input{width:185px}
+.meal-date-toolbar .btn{display:inline-flex;align-items:center;justify-content:center}
+.meal-header-row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:15px}
+.meal-header-row h2{margin:0}
+.meal-header-row p{margin:4px 0 0}
+.meal-slot-badge{display:inline-flex;padding:5px 10px;border-radius:999px;background:#eef6f8;color:#285364;font-size:.75rem;font-weight:750}
+.meal-list{display:flex;flex-direction:column;gap:10px}
+.meal-row{display:grid;grid-template-columns:minmax(120px,1.5fr) minmax(135px,1fr) minmax(85px,.6fr) minmax(70px,.65fr);align-items:center;gap:12px;padding:12px 14px;background:#f8fbfc;border:1px solid #e8eff0;border-radius:13px}
+.meal-person strong{display:block;font-size:.91rem}
+.meal-person small{display:block;color:var(--muted);font-size:.75rem}
+.meal-row label{font-size:.74rem;color:var(--muted);margin:0 0 5px}
+.meal-row select,.meal-row input{width:100%;height:40px;font-size:.88rem;border-radius:9px}
+.meal-units{text-align:right;font-weight:800;font-variant-numeric:tabular-nums}
+.meal-units small{display:block;color:var(--muted);font-size:.7rem;font-weight:500}
+.meal-menu-form{display:flex;gap:10px;align-items:end;flex-wrap:wrap}
+.meal-menu-form .form-group{margin:0;flex:1;min-width:175px}
+.meal-menu-form select{height:44px}
+.meal-menu-form .btn{white-space:nowrap}
+.meal-summary-bar{display:flex;justify-content:space-between;gap:8px;align-items:center;padding:14px 2px 0;margin-top:12px;border-top:1px solid var(--line);flex-wrap:wrap}
+.meal-summary-number{font-size:1.1rem;font-weight:800;color:var(--brand);font-variant-numeric:tabular-nums}
+.meal-summary-table{width:100%;border-collapse:collapse}
+.meal-summary-table th,.meal-summary-table td{padding:10px;border-bottom:1px solid var(--line);text-align:left;font-size:.86rem}
+.meal-summary-table th{color:var(--muted);font-size:.75rem}
+.meal-summary-table td:last-child,.meal-summary-table th:last-child{text-align:right}
+.meal-save{margin-top:15px}
+.meal-hint{font-size:.8rem;color:var(--muted);margin:9px 0 0}
+.meal-readonly-row{display:flex;justify-content:space-between;padding:12px;border-bottom:1px solid var(--line);gap:10px;font-size:.88rem}
+.meal-readonly-row:last-child{border:0}
+.meal-attendance-title{margin-top:19px;font-weight:750;margin-bottom:10px}
+@media(max-width:720px){.meal-row{grid-template-columns:minmax(0,1fr) minmax(110px,1fr);gap:9px}.meal-units{text-align:left}.meal-date-toolbar{align-items:stretch}.meal-date-toolbar .date-input{flex:1}.meal-date-toolbar input{width:100%}}
+@media(max-width:390px){.meal-row{padding:10px;gap:8px}.meal-menu-form .btn{width:100%}.meal-date-toolbar .btn{padding:9px 12px}}
