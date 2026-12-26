@@ -33,4 +33,32 @@ final class MessHelper
             STR_PAD_LEFT
         );
     }
+    /** Convert a validated nonnegative DECIMAL(16,2) input into integer cents. */
+    public static function moneyToCents(string $amount): int
+    {
+        if (! preg_match('/\A(?:0|[1-9]\d{0,13})(?:\.\d{1,2})?\z/D', $amount)) {
+            throw new InvalidArgumentException('Invalid monetary amount.');
+        }
+
+        [$whole, $fraction] = array_pad(explode('.', $amount, 2), 2, '');
+
+        return (int) $whole * 100 + (int) str_pad($fraction, 2, '0');
+    }
+
+    /** Convert signed integer cents to an exact MySQL DECIMAL(16,2) string. */
+    public static function centsToMoney(int $cents): string
+    {
+        $negative = $cents < 0;
+        $value = abs($cents);
+
+        return ($negative ? '-' : '').intdiv($value, 100).'.'.str_pad((string) ($value % 100), 2, '0', STR_PAD_LEFT);
+    }
+
+    public static function negateMoney(string $amount): string
+    {
+        $negative = str_starts_with($amount, '-');
+        $digits = $negative ? substr($amount, 1) : $amount;
+
+        return ($negative ? '' : '-').$digits;
+    }
 }

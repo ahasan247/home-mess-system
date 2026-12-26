@@ -43,3 +43,32 @@ Route::middleware(['mess.auth', 'mess.active'])->group(function (): void {
     Route::post('/meals/attendance', [\App\Http\Controllers\MealController::class, 'saveAttendance'])
         ->name('meals.attendance.save');
 });
+
+
+Route::middleware('mess.auth')->group(function (): void {
+    Route::get('/bazar', [\App\Http\Controllers\BazarController::class, 'index'])->name('bazar.index');
+    Route::get('/deposits', [\App\Http\Controllers\BazarController::class, 'deposits'])->name('deposits.index');
+});
+
+Route::middleware(['mess.auth', 'mess.active'])->group(function (): void {
+    Route::get('/bazar/create', [\App\Http\Controllers\BazarController::class, 'create'])->name('bazar.create');
+    Route::post('/bazar', [\App\Http\Controllers\BazarController::class, 'store'])->name('bazar.store');
+    Route::get('/bazar/{bazar}/edit', [\App\Http\Controllers\BazarController::class, 'edit'])
+        ->whereNumber('bazar')->name('bazar.edit');
+    Route::put('/bazar/{bazar}', [\App\Http\Controllers\BazarController::class, 'update'])
+        ->whereNumber('bazar')->name('bazar.update');
+});
+
+Route::middleware(['mess.auth', 'mess.admin'])->group(function (): void {
+    Route::post('/bazar/{bazar}/cancel', [\App\Http\Controllers\BazarController::class, 'cancel'])
+        ->whereNumber('bazar')->name('bazar.cancel');
+
+    Route::get('/deposits/create', [\App\Http\Controllers\BazarController::class, 'createDeposit'])->name('deposits.create');
+    Route::post('/deposits', [\App\Http\Controllers\BazarController::class, 'storeDeposit'])->name('deposits.store');
+    Route::get('/deposits/{deposit}/edit', [\App\Http\Controllers\BazarController::class, 'editDeposit'])
+        ->whereNumber('deposit')->name('deposits.edit');
+    Route::put('/deposits/{deposit}', [\App\Http\Controllers\BazarController::class, 'updateDeposit'])
+        ->whereNumber('deposit')->name('deposits.update');
+    Route::post('/deposits/{deposit}/cancel', [\App\Http\Controllers\BazarController::class, 'cancelDeposit'])
+        ->whereNumber('deposit')->name('deposits.cancel');
+});
