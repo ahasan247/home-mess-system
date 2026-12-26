@@ -19,7 +19,7 @@ Options -Indexes
 
     # Serve web assets from public/ without exposing project source files.
     RewriteRule ^(build|assets|css|js|images|img|fonts|storage)(/.*)?$ public/$1$2 [L,NC]
-    RewriteRule ^(favicon\.ico|robots\.txt|manifest\.webmanifest|sw\.js)$ public/$1 [L,NC]
+    RewriteRule ^(favicon\.ico|robots\.txt|manifest\.webmanifest|sw\.js|offline\.html)$ public/$1 [L,NC]
 
     # All other requests (including direct requests for private directories
     # and files) go through Laravel's root front-controller proxy.

@@ -1,0 +1,48 @@
+{
+  "id": "./",
+  "name": "Home Mess System",
+  "short_name": "Home Mess",
+  "description": "Daily meals, Bazar, deposits, House bills and mess accounting.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f3f7f8",
+  "theme_color": "#0f766e",
+  "lang": "en",
+  "dir": "ltr",
+  "orientation": "any",
+  "icons": [
+    {
+      "src": "assets/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "assets/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "assets/icons/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Daily Meals",
+      "url": "./meals"
+    },
+    {
+      "name": "Bazar",
+      "url": "./bazar"
+    },
+    {
+      "name": "House Billing",
+      "url": "./house"
+    }
+  ]
+}

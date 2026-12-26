@@ -50,3 +50,176 @@ input[aria-invalid=true]{border-color:#b91c1c}
 .module-tile small{color:var(--muted);font-size:.76rem}
 @media(max-width:600px){.auth-panel{padding:27px 24px;border-radius:20px}.stats-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.module-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.dashboard-main{padding:30px 16px 60px}.workspace-card{padding:18px}.dashboard-heading{align-items:start}}
 @media(max-width:370px){.stats-grid{grid-template-columns:1fr}.auth-panel{padding:25px 19px}}
+
+/* Admin management screens: small, responsive, no JavaScript dependencies. */
+.admin-container{max-width:1050px;margin:auto;padding:30px 20px 75px}
+.admin-heading{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;margin-bottom:20px;flex-wrap:wrap}
+.admin-heading p{margin-bottom:0}
+.admin-links{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.admin-links a{padding:8px 12px;font-size:.85rem;color:var(--muted);text-decoration:none;border-radius:10px}
+.admin-links a:hover,.admin-links a[aria-current="page"]{background:#e8f5f2;color:var(--brand)}
+.admin-panel{background:#fff;border:1px solid var(--line);padding:24px;border-radius:18px;margin-bottom:20px}
+.action-row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.action-row .btn{display:inline-flex;align-items:center;justify-content:center}
+.admin-shortcuts{margin-bottom:22px}
+.admin-search{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:20px}
+.admin-search input{flex:1;min-width:180px}
+.form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 18px}
+.form-full{grid-column:1/-1}
+.form-hint{font-size:.8rem;color:var(--muted);margin:5px 0 0}
+select{display:block;width:100%;height:48px;border-radius:12px;border:1px solid #cad8dd;padding:10px 13px;background:#fff;color:var(--ink);font:inherit}
+select:focus{outline:3px solid rgba(15,118,110,.16);border-color:var(--brand)}
+.admin-list{width:100%;border-collapse:collapse}
+.admin-list th,.admin-list td{text-align:left;padding:13px 10px;border-bottom:1px solid var(--line);vertical-align:middle}
+.admin-list th{font-size:.77rem;color:var(--muted);font-weight:700}
+.admin-list td{font-size:.9rem}
+.admin-list tr:last-child td{border:0}
+.admin-list a{color:var(--brand);font-weight:700;text-decoration:none}
+.admin-list a:hover{text-decoration:underline}
+.text-right{text-align:right!important}
+.text-small{font-size:.8rem;color:var(--muted)}
+.badge-soft{display:inline-block;border-radius:999px;font-size:.75rem;font-weight:700;padding:4px 9px;background:#eff3f6;color:#5d6771}
+.badge-soft.active{background:#dff6ea;color:#0b6d56}
+.badge-soft.inactive{background:#fff0cf;color:#8e4c0b}
+.empty-state{padding:24px;text-align:center;color:var(--muted)}
+.notice.error{color:#9d2828;border-color:#f3c8c8;background:#fff4f4}
+.pagination-container{margin-top:18px}
+.member-cards{display:none}
+@media(max-width:700px){.admin-container{padding:22px 15px 60px}.admin-panel{padding:18px}.admin-list-wrap{overflow-x:auto}.admin-links{width:100%}.topbar{gap:10px;flex-wrap:wrap;padding:14px 15px}.form-grid{grid-template-columns:1fr}.admin-search{flex-direction:column;align-items:stretch}.admin-search input{min-width:100%}.admin-search .btn{width:100%}}
+
+
+/* Phase 3 — mobile-first daily meal management. */
+.module-link{text-decoration:none;color:inherit;transition:border-color .15s,transform .15s}
+.module-link:hover{border-color:#86c3b8;transform:translateY(-1px)}
+.meal-top{margin-bottom:20px}
+.meal-date-toolbar{display:flex;gap:9px;flex-wrap:wrap;align-items:end}
+.meal-date-toolbar label{margin:0 0 5px}
+.meal-date-toolbar input{width:185px}
+.meal-date-toolbar .btn{display:inline-flex;align-items:center;justify-content:center}
+.meal-header-row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:15px}
+.meal-header-row h2{margin:0}
+.meal-header-row p{margin:4px 0 0}
+.meal-slot-badge{display:inline-flex;padding:5px 10px;border-radius:999px;background:#eef6f8;color:#285364;font-size:.75rem;font-weight:750}
+.meal-list{display:flex;flex-direction:column;gap:10px}
+.meal-row{display:grid;grid-template-columns:minmax(120px,1.5fr) minmax(135px,1fr) minmax(85px,.6fr) minmax(70px,.65fr);align-items:center;gap:12px;padding:12px 14px;background:#f8fbfc;border:1px solid #e8eff0;border-radius:13px}
+.meal-person strong{display:block;font-size:.91rem}
+.meal-person small{display:block;color:var(--muted);font-size:.75rem}
+.meal-row label{font-size:.74rem;color:var(--muted);margin:0 0 5px}
+.meal-row select,.meal-row input{width:100%;height:40px;font-size:.88rem;border-radius:9px}
+.meal-units{text-align:right;font-weight:800;font-variant-numeric:tabular-nums}
+.meal-units small{display:block;color:var(--muted);font-size:.7rem;font-weight:500}
+.meal-menu-form{display:flex;gap:10px;align-items:end;flex-wrap:wrap}
+.meal-menu-form .form-group{margin:0;flex:1;min-width:175px}
+.meal-menu-form select{height:44px}
+.meal-menu-form .btn{white-space:nowrap}
+.meal-summary-bar{display:flex;justify-content:space-between;gap:8px;align-items:center;padding:14px 2px 0;margin-top:12px;border-top:1px solid var(--line);flex-wrap:wrap}
+.meal-summary-number{font-size:1.1rem;font-weight:800;color:var(--brand);font-variant-numeric:tabular-nums}
+.meal-summary-table{width:100%;border-collapse:collapse}
+.meal-summary-table th,.meal-summary-table td{padding:10px;border-bottom:1px solid var(--line);text-align:left;font-size:.86rem}
+.meal-summary-table th{color:var(--muted);font-size:.75rem}
+.meal-summary-table td:last-child,.meal-summary-table th:last-child{text-align:right}
+.meal-save{margin-top:15px}
+.meal-hint{font-size:.8rem;color:var(--muted);margin:9px 0 0}
+.meal-readonly-row{display:flex;justify-content:space-between;padding:12px;border-bottom:1px solid var(--line);gap:10px;font-size:.88rem}
+.meal-readonly-row:last-child{border:0}
+.meal-attendance-title{margin-top:19px;font-weight:750;margin-bottom:10px}
+@media(max-width:720px){.meal-row{grid-template-columns:minmax(0,1fr) minmax(110px,1fr);gap:9px}.meal-units{text-align:left}.meal-date-toolbar{align-items:stretch}.meal-date-toolbar .date-input{flex:1}.meal-date-toolbar input{width:100%}}
+@media(max-width:390px){.meal-row{padding:10px;gap:8px}.meal-menu-form .btn{width:100%}.meal-date-toolbar .btn{padding:9px 12px}}
+
+
+/* Phase 4 — shopping, deposits and reversible accounting. */
+.bazar-filter{display:flex;gap:10px;flex-wrap:wrap;align-items:end;margin-bottom:16px}
+.bazar-filter>div{min-width:180px;flex:0 1 220px}
+.bazar-filter input[type=month]{height:44px}
+.bazar-filter .btn{display:inline-flex;align-items:center;justify-content:center;white-space:nowrap}
+.bazar-kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}
+.bazar-kpi{padding:18px;border:1px solid var(--line);border-radius:14px;background:#f9fcfc;display:flex;flex-direction:column;gap:6px}
+.bazar-kpi span{font-size:.82rem;color:var(--muted)}
+.bazar-kpi strong{font-size:clamp(1.28rem,3vw,1.75rem);font-variant-numeric:tabular-nums}
+.bazar-kpi small{font-size:.75rem;color:var(--muted)}
+.balance-negative{color:#b82d36}
+.balance-positive{color:#0a7c65}
+.bazar-section-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
+.bazar-section-head h2{margin:0}
+.bazar-table td small{display:block;font-size:.74rem;line-height:1.35;margin-top:3px;color:var(--muted)}
+.bazar-table td strong{white-space:nowrap}
+.bazar-cancel{margin-top:7px;text-align:left;max-width:205px;display:inline-block}
+.bazar-cancel>summary{cursor:pointer;color:#b32635;font-size:.83rem;font-weight:700}
+.bazar-cancel form{display:flex;gap:8px;flex-direction:column;margin-top:10px}
+.bazar-cancel form label{font-size:.74rem;margin-bottom:0}
+.bazar-cancel form input{height:39px;min-width:180px}
+.btn-danger{background:#b32635;color:white;padding:8px 12px;font-size:.78rem}
+.btn-danger:hover{background:#92202b}
+textarea{display:block;width:100%;min-height:90px;border-radius:12px;border:1px solid #cad8dd;padding:12px 14px;background:#fff;font:inherit;color:var(--ink);resize:vertical}
+textarea:focus-visible{outline:3px solid rgba(15,118,110,.13);border-color:var(--brand)}
+[data-payer-field][hidden]{display:none}
+@media(max-width:700px){
+  .bazar-filter{align-items:stretch}
+  .bazar-filter>div{flex:1 0 100%}
+  .bazar-filter .btn{flex:1 1 auto}
+  .bazar-kpis{grid-template-columns:1fr}
+  .bazar-table td{min-width:110px}
+}
+
+
+/* Phase 5 — meal balance accounting. */
+.account-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:22px}
+.account-stat{background:#fff;border:1px solid var(--line);border-radius:16px;padding:17px 15px;display:flex;flex-direction:column;gap:10px;min-width:0}
+.account-stat span{color:var(--muted);font-size:.79rem;font-weight:600}
+.account-stat strong{font-size:clamp(1.05rem,2.3vw,1.45rem);letter-spacing:-.025em;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.account-section-head{display:flex;justify-content:space-between;gap:12px;align-items:start;margin-bottom:17px;flex-wrap:wrap}
+.account-section-head h2{margin:0 0 6px}
+.account-section-head p{margin-bottom:0}
+.account-table td,.account-table th{white-space:nowrap;padding:12px}
+.account-table td:first-child{white-space:normal;min-width:130px}
+.account-num{font-variant-numeric:tabular-nums}
+.account-sub{display:block;font-size:.72rem;color:var(--muted);margin-top:4px}
+.account-error-list{margin:8px 0 0;padding-left:20px}
+.account-opening-list{display:flex;flex-direction:column;gap:12px;margin-bottom:15px}
+.account-opening-row{display:grid;grid-template-columns:minmax(130px,.85fr) minmax(140px,1fr) minmax(170px,1.7fr);gap:14px;align-items:center;background:#f9fcfc;border:1px solid var(--line);padding:15px;border-radius:13px}
+.account-opening-row .form-group{margin:0}
+.account-opening-row .form-group label{font-size:.76rem}
+.account-opening-name strong{display:block;font-size:.9rem}
+.account-opening-name small{font-size:.75rem;color:var(--muted)}
+.account-opening-row input{height:43px;font-size:.86rem}
+@media(max-width:850px){.account-stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:650px){.account-opening-row{grid-template-columns:1fr;gap:9px}.account-stats{gap:9px}.account-stat{padding:15px 12px}.account-table td,.account-table th{font-size:.79rem;padding:10px 8px}}
+
+
+/* Phase 6 — private House Accounts & Development Fund. */
+.house-summary-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:22px}
+.house-summary-grid .account-stat{min-width:0}
+.fund-actions{margin-top:7px;gap:12px;align-items:flex-start}
+.fund-actions a{font-size:.85rem;color:var(--brand);text-decoration:none}
+.fund-actions .bazar-cancel{margin-top:0}
+@media(max-width:800px){.house-summary-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:500px){.house-summary-grid{grid-template-columns:1fr}}
+
+
+/* Phase 7 — controlled month close, exit settlement and report exports. */
+.closing-confirm{display:flex;align-items:flex-start;gap:11px;padding:12px 0 16px;
+    font-size:.89rem;font-weight:500;color:var(--ink);line-height:1.5}
+.closing-confirm input[type=checkbox]{height:19px;width:19px;flex:0 0 19px;
+    margin:2px 0 0;accent-color:var(--brand)}
+.report-actions{margin-bottom:16px}
+.report-actions .btn{display:inline-flex;justify-content:center;align-items:center}
+.report-table{font-variant-numeric:tabular-nums}
+.report-table th{white-space:nowrap}
+.report-table td{max-width:320px;overflow-wrap:anywhere}
+@media(max-width:700px){
+    .report-actions .btn{flex:1 1 150px}
+    .report-table th,.report-table td{padding:9px 8px;font-size:.79rem}
+}
+
+
+/* PWA install hint: appears only when the browser offers installation. */
+.hm-install-banner{position:fixed;z-index:50;bottom:calc(14px + env(safe-area-inset-bottom));
+left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:10px;
+width:min(95vw,520px);padding:10px 12px;background:#fff;border-radius:16px;
+border:1px solid #c7ddd8;box-shadow:0 8px 30px #12394544}
+.hm-install-banner img{flex:none;border-radius:10px}
+.hm-install-banner span{flex:1;min-width:0;font-size:.83rem;line-height:1.3}
+.hm-install-banner button{border:0;border-radius:10px;background:#0f766e;color:#fff;
+font:inherit;font-weight:700;font-size:.81rem;padding:9px 12px;cursor:pointer}
+.hm-install-banner .hm-install-close{background:transparent;color:#56757a;font-size:1.4rem;padding:5px 7px}
+@media(max-width:470px){.hm-install-banner{gap:7px;padding:8px}.hm-install-banner img{width:32px;height:32px}}

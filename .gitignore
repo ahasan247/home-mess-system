@@ -22,3 +22,9 @@
 Homestead.json
 Homestead.yaml
 Thumbs.db
+
+# Private SQL backups (versioned schema under database/sql is safe)
+/backups/
+/*.sql
+/*.sql.gz
+*.sql.gz
