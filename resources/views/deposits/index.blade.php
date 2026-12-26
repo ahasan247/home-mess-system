@@ -54,7 +54,7 @@
                                 <td>{{ \Carbon\CarbonImmutable::parse($deposit->deposit_date)->format('d M Y') }}</td>
                                 <td><strong>{{ $deposit->member_name }}</strong></td>
                                 <td>{{ $deposit->deposit_type === 'common_fund' ? 'Common Fund' : 'Member Advance' }}</td>
-                                <td><strong>৳{{ number_format((float)$deposit->amount, 2) }}</strong></td>
+                                <td><strong>{{ \App\Helpers\MessHelper::formatMoney((string)$deposit->amount) }}</strong></td>
                                 <td>
                                     <span class="badge-soft {{ $deposit->status === 'active' ? 'active' : 'inactive' }}">{{ ucfirst($deposit->status) }}</span>
                                     @if($deposit->remarks) <small>{{ $deposit->remarks }}</small> @endif

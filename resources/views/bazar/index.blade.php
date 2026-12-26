@@ -44,13 +44,13 @@
             <div class="bazar-kpis">
                 <div class="bazar-kpi">
                     <span>{{ $active ? 'Month Bazar Expense' : 'My Shopping Expense' }}</span>
-                    <strong>৳{{ number_format((float)$monthlyExpense, 2) }}</strong>
+                    <strong>{{ \App\Helpers\MessHelper::formatMoney((string)$monthlyExpense) }}</strong>
                 </div>
                 @if($active)
                     <div class="bazar-kpi">
                         <span>Posted Common Bazar Fund</span>
                         <strong class="{{ (float)$fundBalance < 0 ? 'balance-negative' : 'balance-positive' }}">
-                            {{ (float)$fundBalance < 0 ? '−' : '' }}৳{{ number_format(abs((float)$fundBalance), 2) }}
+                            {{ \App\Helpers\MessHelper::formatMoney((string)$fundBalance) }}
                         </strong>
                         <small>Negative fund balance is allowed.</small>
                     </div>
@@ -82,7 +82,7 @@
                                         <span>Common Fund</span><small>No new member credit</small>
                                     @endif
                                 </td>
-                                <td><strong>৳{{ number_format((float)$entry->amount, 2) }}</strong></td>
+                                <td><strong>{{ \App\Helpers\MessHelper::formatMoney((string)$entry->amount) }}</strong></td>
                                 <td>
                                     <span class="badge-soft {{ $entry->status === 'active' ? 'active' : 'inactive' }}">{{ ucfirst($entry->status) }}</span>
                                     @if($entry->remarks) <small>{{ $entry->remarks }}</small> @endif
@@ -138,7 +138,7 @@
                             @foreach($creditTotals as $credit)
                                 <tr>
                                     <td>{{ $credit->name }}</td>
-                                    <td class="text-right"><strong>৳{{ number_format((float)$credit->credit_amount, 2) }}</strong></td>
+                                    <td class="text-right"><strong>{{ \App\Helpers\MessHelper::formatMoney((string)$credit->credit_amount) }}</strong></td>
                                 </tr>
                             @endforeach
                         </tbody>

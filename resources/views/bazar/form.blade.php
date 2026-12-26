@@ -10,7 +10,7 @@
             <div>
                 <p class="eyebrow">BAZAR MANAGEMENT</p>
                 <h1>{{ $entry ? 'Edit Bazar #'.$entry->id : 'Add Bazar' }}</h1>
-                <p class="muted">The actual shopper is always the person who originally created this entry.</p>
+                <p class="muted">Shopper: {{ $entry ? $entry->shopper_name : request()->attributes->get('mess_user')->name }}. This cannot be changed after creation.</p>
             </div>
             <a class="btn btn-outline" href="{{ route('bazar.index', ['month' => substr($date, 0, 7)]) }}">Back to Bazar</a>
         </div>

@@ -152,7 +152,10 @@ class BazarController extends Controller
 
     public function edit(Request $request, int $bazar): View
     {
-        $entry = DB::table('bazar_entries')->where('id', $bazar)->first();
+        $entry = DB::table('bazar_entries as b')
+            ->join('users as shopper', 'shopper.id', '=', 'b.shopper_id')
+            ->select('b.*', 'shopper.name as shopper_name')
+            ->where('b.id', $bazar)->first();
         abort_unless($entry, 404);
         $actor = $request->attributes->get('mess_user');
         $this->assertEditor($actor, $entry);
@@ -165,7 +168,12 @@ class BazarController extends Controller
             'entry' => $entry,
             'period' => $period,
             'date' => $entry->bazar_date,
-            'members' => $this->activePayers(),
+            'members' => DB::table('users')
+                ->where('status', 'active')
+                ->when($entry->payer_member_id, function ($q) use ($entry): void {
+                    $q->orWhere('id', $entry->payer_member_id);
+                })
+                ->orderBy('name')->get(['id', 'name', 'role', 'status']),
             'requestKey' => null,
         ]);
     }
@@ -394,7 +402,7 @@ class BazarController extends Controller
             }
 
             $before = $this->depositSnapshot((array) $entry, $deposit);
-            $this->reverseSource('manual_deposit', $deposit, $actorId);
+            $this->reverseSource('manual_deposit', $deposit, $actorId, $entry->deposit_type);
             $changes = [
                 'deposit_date' => $data['deposit_date'],
                 'member_id' => (int) $data['member_id'],
@@ -436,7 +444,7 @@ class BazarController extends Controller
             $entry = DB::table('manual_deposits')->where('id', $deposit)->lockForUpdate()->first();
             $this->assertActiveRevision($entry, (int) $data['revision']);
 
-            $this->reverseSource('manual_deposit', $deposit, $actorId);
+            $this->reverseSource('manual_deposit', $deposit, $actorId, $entry->deposit_type);
             DB::table('manual_deposits')->where('id', $deposit)->update([
                 'status' => 'cancelled',
                 'cancelled_by' => $actorId,
@@ -459,15 +467,12 @@ class BazarController extends Controller
 
     private function selectedMonth(Request $request): string
     {
-        $month = (string) $request->query('month', now('Asia/Dhaka')->format('Y-m'));
-        if ($month < self::FIRST_MONTH) {
-            $month = self::FIRST_MONTH;
-        }
-        if (! preg_match('/\A[2-9]\d{3}-(?:0[1-9]|1[0-2])\z/D', $month)) {
+        $value = $request->query('month', now('Asia/Dhaka')->format('Y-m'));
+        if (! is_string($value) || ! preg_match('/\A[2-9]\d{3}-(?:0[1-9]|1[0-2])\z/D', $value)) {
             throw ValidationException::withMessages(['month' => 'Choose a valid accounting month.']);
         }
 
-        return $month;
+        return $value < self::FIRST_MONTH ? self::FIRST_MONTH : $value;
     }
 
     private function defaultDate(string $month): string
@@ -526,7 +531,7 @@ class BazarController extends Controller
     private function activePayers(): \Illuminate\Support\Collection
     {
         return DB::table('users')->where('status', 'active')
-            ->orderBy('name')->get(['id', 'name', 'role']);
+            ->orderBy('name')->get(['id', 'name', 'role', 'status']);
     }
 
     private function activePayer(int $id): int
@@ -673,7 +678,7 @@ class BazarController extends Controller
         DB::table('account_ledger_entries')->insert($data + ['created_at' => now()]);
     }
 
-    private function reverseSource(string $type, int $id, int $actorId): void
+    private function reverseSource(string $type, int $id, int $actorId, ?string $depositType = null): void
     {
         $active = DB::table('account_ledger_entries as l')
             ->where('l.source_type', $type)
@@ -688,15 +693,27 @@ class BazarController extends Controller
             ->lockForUpdate()
             ->get();
 
-        $expected = $type === 'bazar' ? 1 : null;
-        if ($expected !== null && $active->count() !== $expected) {
+        $expected = $type === 'bazar' ? 1 : ($depositType === 'common_fund' ? 2 : 1);
+        if ($active->count() !== $expected) {
             throw ValidationException::withMessages([
-                'revision' => 'Ledger mismatch: expected one active bazar posting. No changes saved.',
+                'revision' => 'Ledger postings do not match this transaction. No changes were saved.',
             ]);
         }
-        if ($type === 'manual_deposit' && ! in_array($active->count(), [1, 2], true)) {
+
+        if ($type === 'manual_deposit') {
+            $credit = $active->where('account_type', 'meal')
+                ->where('entry_kind', 'deposit_credit');
+            $fund = $active->where('account_type', 'bazar_fund')
+                ->where('entry_kind', 'fund_deposit');
+
+            if ($credit->count() !== 1 || $fund->count() !== ($depositType === 'common_fund' ? 1 : 0)) {
+                throw ValidationException::withMessages([
+                    'revision' => 'Deposit ledger configuration is inconsistent. No changes were saved.',
+                ]);
+            }
+        } elseif (! in_array($active->first()->entry_kind, ['bazar_credit', 'fund_spend'], true)) {
             throw ValidationException::withMessages([
-                'revision' => 'Ledger mismatch: invalid deposit postings. No changes saved.',
+                'revision' => 'Unexpected Bazar posting type. No changes were saved.',
             ]);
         }
 
