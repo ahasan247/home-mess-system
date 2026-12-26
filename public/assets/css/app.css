@@ -160,3 +160,27 @@ textarea:focus-visible{outline:3px solid rgba(15,118,110,.13);border-color:var(-
   .bazar-kpis{grid-template-columns:1fr}
   .bazar-table td{min-width:110px}
 }
+
+
+/* Phase 5 — meal balance accounting. */
+.account-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:22px}
+.account-stat{background:#fff;border:1px solid var(--line);border-radius:16px;padding:17px 15px;display:flex;flex-direction:column;gap:10px;min-width:0}
+.account-stat span{color:var(--muted);font-size:.79rem;font-weight:600}
+.account-stat strong{font-size:clamp(1.05rem,2.3vw,1.45rem);letter-spacing:-.025em;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.account-section-head{display:flex;justify-content:space-between;gap:12px;align-items:start;margin-bottom:17px;flex-wrap:wrap}
+.account-section-head h2{margin:0 0 6px}
+.account-section-head p{margin-bottom:0}
+.account-table td,.account-table th{white-space:nowrap;padding:12px}
+.account-table td:first-child{white-space:normal;min-width:130px}
+.account-num{font-variant-numeric:tabular-nums}
+.account-sub{display:block;font-size:.72rem;color:var(--muted);margin-top:4px}
+.account-error-list{margin:8px 0 0;padding-left:20px}
+.account-opening-list{display:flex;flex-direction:column;gap:12px;margin-bottom:15px}
+.account-opening-row{display:grid;grid-template-columns:minmax(130px,.85fr) minmax(140px,1fr) minmax(170px,1.7fr);gap:14px;align-items:center;background:#f9fcfc;border:1px solid var(--line);padding:15px;border-radius:13px}
+.account-opening-row .form-group{margin:0}
+.account-opening-row .form-group label{font-size:.76rem}
+.account-opening-name strong{display:block;font-size:.9rem}
+.account-opening-name small{font-size:.75rem;color:var(--muted)}
+.account-opening-row input{height:43px;font-size:.86rem}
+@media(max-width:850px){.account-stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:650px){.account-opening-row{grid-template-columns:1fr;gap:9px}.account-stats{gap:9px}.account-stat{padding:15px 12px}.account-table td,.account-table th{font-size:.79rem;padding:10px 8px}}
