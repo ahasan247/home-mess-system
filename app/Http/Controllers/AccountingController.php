@@ -738,6 +738,281 @@ class AccountingController extends Controller
         return ['issues' => $issues, 'warnings' => $warnings];
     }
 
+
+    public function report(Request $request): View
+    {
+        $payload = $this->reportPayload($request);
+        $actor = $request->attributes->get('mess_user');
+        $members = $actor->role === 'admin' && $actor->status === 'active'
+            ? DB::table('users')->orderBy('name')->get(['id', 'name'])
+            : collect();
+
+        return view('reports.index', $payload + [
+            'actor' => $actor,
+            'members' => $members,
+            'displayRows' => array_slice($payload['rows'], 0, 250),
+            'truncated' => count($payload['rows']) > 250,
+        ]);
+    }
+
+    public function exportReport(Request $request, string $format): \Symfony\Component\HttpFoundation\Response
+    {
+        abort_unless(in_array($format, ['pdf', 'xlsx'], true), 404);
+        $payload = $this->reportPayload($request);
+
+        $bytes = $format === 'pdf'
+            ? \App\Helpers\MessReportExport::pdf(
+                $payload['title'], $payload['subtitle'],
+                $payload['headers'], $payload['rows'])
+            : \App\Helpers\MessReportExport::xlsx(
+                $payload['title'], $payload['subtitle'],
+                $payload['headers'], $payload['rows']);
+
+        $filename = 'home-mess-'.str_replace('_', '-', $payload['type'])
+            .'-'.$payload['month'].'.'.$format;
+        $contentType = $format === 'pdf' ? 'application/pdf'
+            : 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+
+        return response($bytes, 200, [
+            'Content-Type' => $contentType,
+            'Content-Disposition' => 'attachment; filename="'.$filename.'"',
+            'Cache-Control' => 'private, no-store, max-age=0',
+            'X-Content-Type-Options' => 'nosniff',
+        ]);
+    }
+
+    public function settlementReceipt(Request $request, int $settlement): \Symfony\Component\HttpFoundation\Response
+    {
+        $actor = $request->attributes->get('mess_user');
+        $record = DB::table('member_exit_settlements as s')
+            ->join('users as u', 'u.id', '=', 's.member_id')
+            ->where('s.id', $settlement)
+            ->select('s.*', 'u.name as member_name')
+            ->first();
+        abort_unless($record && $record->status === 'confirmed', 404);
+
+        $admin = $actor->role === 'admin' && $actor->status === 'active';
+        abort_unless($admin || (int) $actor->id === (int) $record->member_id, 403);
+
+        $rows = [
+            ['Member', (string) $record->member_name],
+            ['Receipt', (string) $record->receipt_number],
+            ['Settlement Date', (string) $record->settlement_date],
+            ['Meal Balance Before', (string) $record->meal_balance_before.' BDT'],
+            ['House Due Before', (string) $record->house_due_before.' BDT'],
+            ['Explicit Ledger Offset', (string) $record->offset_signed.' BDT'],
+            ['Actual Cash Direction', str_replace('_', ' ', (string) $record->cash_direction)],
+            ['Cash Refunded / Received', (string) $record->cash_amount.' BDT'],
+            ['Result', 'Meal 0.00 BDT; House Due 0.00 BDT'],
+            ['Confirmed', (string) $record->confirmed_at],
+            ['Remarks', (string) ($record->remarks ?? '')],
+        ];
+        $bytes = \App\Helpers\MessReportExport::pdf(
+            'Home Mess — Final Settlement Receipt',
+            'Confirmed settlement | '.(string) $record->receipt_number,
+            ['Field', 'Value'], $rows
+        );
+
+        return response($bytes, 200, [
+            'Content-Type' => 'application/pdf',
+            'Content-Disposition' => 'attachment; filename="home-mess-exit-'
+                .$record->id.'.pdf"',
+            'Cache-Control' => 'private, no-store, max-age=0',
+        ]);
+    }
+
+    public function mySettlement(Request $request): RedirectResponse
+    {
+        $actor = $request->attributes->get('mess_user');
+        $settlement = DB::table('member_exit_settlements')
+            ->where('member_id', $actor->id)
+            ->where('status', 'confirmed')
+            ->orderByDesc('id')->first(['id']);
+        abort_unless($settlement, 404, 'No confirmed exit settlement receipt found.');
+
+        return redirect()->route('settlement.receipt', $settlement->id);
+    }
+
+    /**
+     * Shared authorization path for HTML/PDF/XLSX; never fetch another
+     * member's House details for non-admin users.
+     */
+    private function reportPayload(Request $request): array
+    {
+        $month = $this->monthFromRequest($request);
+        $type = $request->query('type', 'meal');
+        if (! is_string($type) || ! in_array($type, [
+            'meal', 'bazar', 'deposits', 'house', 'development', 'audit',
+        ], true)) {
+            throw ValidationException::withMessages(['type' => 'Choose a valid report type.']);
+        }
+
+        $actor = $request->attributes->get('mess_user');
+        $admin = $actor->role === 'admin' && $actor->status === 'active';
+        $active = $actor->status === 'active';
+
+        if ($type === 'audit' && ! $admin) {
+            abort(403);
+        }
+        if ($type === 'development' && ! $active) {
+            abort(403);
+        }
+
+        $period = DB::table('monthly_periods')->where('period_month', $month.'-01')->first();
+        $status = $period?->status ?? 'not_started';
+        if ($period && $period->reopen_count > 0) {
+            $status .= ' (reopened '.$period->reopen_count.' time(s))';
+        }
+
+        $start = $month.'-01';
+        $end = \Carbon\CarbonImmutable::parse($start)->addMonth()->toDateString();
+        $headers = [];
+        $rows = [];
+        $title = 'Home Mess Report';
+
+        if ($type === 'meal') {
+            $title = 'Monthly Meal Settlement';
+            $plan = $this->projectionForMonth($month);
+            $headers = ['Member', 'Own Meals', 'Guests', 'Weighted Units',
+                'Opening BDT', 'Credits BDT', 'Meal Cost BDT', 'Closing BDT'];
+            foreach ($plan['members'] as $item) {
+                if (! $active && $item['member_id'] !== (int) $actor->id) {
+                    continue;
+                }
+                $rows[] = [
+                    $item['name'], (string) $item['own_meals'], (string) $item['guest_meals'],
+                    $item['units'], $item['opening'], $item['credits'],
+                    $item['cost'], $item['closing'],
+                ];
+            }
+        } elseif ($type === 'bazar') {
+            $title = 'Monthly Bazar Register';
+            $headers = ['Date', 'Shopper', 'Funding', 'Paid By', 'Amount BDT', 'Status', 'Remarks'];
+            $query = DB::table('bazar_entries as b')
+                ->join('users as s', 's.id', '=', 'b.shopper_id')
+                ->leftJoin('users as p', 'p.id', '=', 'b.payer_member_id')
+                ->where('b.bazar_date', '>=', $start)->where('b.bazar_date', '<', $end)
+                ->select('b.*', 's.name as shopper', 'p.name as payer')
+                ->orderBy('b.bazar_date')->orderBy('b.id');
+            if (! $active) $query->where('b.shopper_id', $actor->id);
+            foreach ($query->limit(5000)->get() as $entry) {
+                $rows[] = [
+                    $entry->bazar_date, $entry->shopper, $entry->funding_source,
+                    $entry->payer ?? 'Common Fund', (string) $entry->amount,
+                    $entry->status, (string) ($entry->remarks ?? ''),
+                ];
+            }
+        } elseif ($type === 'deposits') {
+            $title = 'Monthly Member Deposits';
+            $headers = ['Date', 'Credited Member', 'Type', 'Amount BDT', 'Status', 'Remarks'];
+            $query = DB::table('manual_deposits as d')
+                ->join('users as u', 'u.id', '=', 'd.member_id')
+                ->where('d.deposit_date', '>=', $start)->where('d.deposit_date', '<', $end)
+                ->select('d.*', 'u.name')
+                ->orderBy('d.deposit_date')->orderBy('d.id');
+            if (! $active) $query->where('d.member_id', $actor->id);
+            foreach ($query->limit(5000)->get() as $entry) {
+                $rows[] = [
+                    $entry->deposit_date, $entry->name, $entry->deposit_type,
+                    (string) $entry->amount, $entry->status, (string) ($entry->remarks ?? ''),
+                ];
+            }
+        } elseif ($type === 'house') {
+            $provided = $request->query('member');
+            if ($provided !== null && (! is_string($provided) || ! ctype_digit($provided))) {
+                throw ValidationException::withMessages(['member' => 'Invalid member ID.']);
+            }
+            $memberId = $provided !== null ? (int) $provided : (int) $actor->id;
+            if (! $admin && $memberId !== (int) $actor->id) {
+                abort(403, 'House bills are private.');
+            }
+
+            $member = DB::table('users')->where('id', $memberId)->first(['id', 'name']);
+            abort_unless($member, 404);
+            $balance = app(\App\Http\Controllers\HouseController::class)
+                ->balanceForMonth($memberId, $month);
+            $title = 'Private House Statement — '.$member->name;
+            $headers = ['Date', 'Description', 'Charges BDT', 'Payments BDT', 'Status'];
+            $rows[] = [
+                $start, 'Opening signed due: '.$balance['opening'].' BDT',
+                '0.00', '0.00', 'Opening',
+            ];
+            $items = DB::table('house_bill_items as i')
+                ->join('house_bills as b', 'b.id', '=', 'i.house_bill_id')
+                ->where('b.member_id', $memberId)->where('b.status', 'posted')
+                ->where('i.charge_month', $start)
+                ->where('i.is_opening_component', 0)
+                ->orderBy('i.id')->get(['i.charge_month', 'i.charge_type', 'i.amount']);
+
+            foreach ($items as $item) {
+                $rows[] = [
+                    $item->charge_month, str_replace('_', ' ', $item->charge_type),
+                    (string) $item->amount, '0.00', 'Posted',
+                ];
+            }
+            $payments = DB::table('house_payments')
+                ->where('member_id', $memberId)
+                ->where('payment_date', '>=', $start)->where('payment_date', '<', $end)
+                ->orderBy('payment_date')->orderBy('id')
+                ->get(['payment_date', 'receipt_number', 'amount', 'status']);
+
+            foreach ($payments as $payment) {
+                $rows[] = [
+                    $payment->payment_date, 'Receipt '.$payment->receipt_number,
+                    '0.00', $payment->status === 'posted' ? (string) $payment->amount : '0.00',
+                    ucfirst($payment->status),
+                ];
+            }
+            $rows[] = [
+                \Carbon\CarbonImmutable::parse($start)->endOfMonth()->toDateString(),
+                'Closing signed due: '.$balance['closing'].' BDT',
+                '0.00', '0.00', 'Closing',
+            ];
+        } elseif ($type === 'development') {
+            $title = 'Development Fund Ledger';
+            $headers = ['Date', 'Movement', 'Description', 'Amount BDT', 'Status'];
+            $fundMovements = DB::table('account_ledger_entries')
+                ->where('account_type', 'development_fund')
+                ->where('entry_date', '>=', $start)->where('entry_date', '<', $end)
+                ->orderBy('entry_date')->orderBy('id')
+                ->get(['entry_date', 'entry_kind', 'amount', 'source_type', 'source_id']);
+
+            foreach ($fundMovements as $entry) {
+                $rows[] = [
+                    $entry->entry_date, str_replace('_', ' ', $entry->entry_kind),
+                    $entry->source_type.' #'.$entry->source_id,
+                    (string) $entry->amount, 'Posted',
+                ];
+            }
+        } elseif ($type === 'audit') {
+            $title = 'Admin Audit & Closure Log';
+            $headers = ['Date/Time', 'Actor', 'Action', 'Entity', 'Entity ID', 'Reason'];
+            $logs = DB::table('audit_logs as l')
+                ->leftJoin('users as u', 'u.id', '=', 'l.actor_id')
+                ->where('l.created_at', '>=', $start)
+                ->where('l.created_at', '<', $end)
+                ->orderBy('l.created_at')->orderBy('l.id')
+                ->limit(5000)->get(['l.created_at', 'u.name as actor', 'l.action',
+                    'l.entity_type', 'l.entity_id', 'l.reason']);
+            foreach ($logs as $log) {
+                $rows[] = [
+                    (string) $log->created_at, $log->actor ?? 'System',
+                    $log->action, $log->entity_type,
+                    (string) ($log->entity_id ?? ''), (string) ($log->reason ?? ''),
+                ];
+            }
+        }
+
+        $subtitle = 'Accounting Month: '.$month.' | Status: '.strtoupper($status);
+        if ($type === 'meal') {
+            $subtitle .= ' | Expense: '.$plan['expense'].' BDT'
+                .' | Units: '.$plan['total_units']
+                .' | Rate: '.($plan['meal_rate'] ?? 'N/A').' BDT/unit';
+        }
+
+        return compact('month', 'type', 'status', 'title', 'subtitle', 'headers', 'rows');
+    }
+
     private function buildProjection(string $through): array
     {
         $this->validatedMonth($through);
