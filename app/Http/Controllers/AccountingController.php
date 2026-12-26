@@ -493,6 +493,17 @@ class AccountingController extends Controller
                 ]);
             }
 
+            // A confirmed cash receipt is legally/financially final: changing any
+            // preceding month could retroactively invalidate the exit settlement.
+            // Do not silently recalculate it without an explicit reversal workflow.
+            if (DB::table('member_exit_settlements')
+                ->where('status', 'confirmed')
+                ->where('settlement_date', '>=', $period->period_month)->exists()) {
+                throw ValidationException::withMessages([
+                    'month' => 'A confirmed exit receipt depends on this period. Financial reversal workflow is required before reopening.',
+                ]);
+            }
+
             DB::table('monthly_periods')->where('id', $period->id)->update([
                 'status' => 'open',
                 'reopened_by' => $actorId,
