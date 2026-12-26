@@ -76,17 +76,19 @@ class HouseController extends Controller
                 ->orderBy('i.charge_month')->get()->groupBy('house_payment_id');
         }
 
-        $opening = DB::table('opening_member_balances as o')
-            ->join('monthly_periods as p', 'p.id', '=', 'o.period_id')
-            ->where('p.period_month', '2027-01-01')
-            ->where('o.member_id', $member)->first(['o.house_due']);
+        // Meal opening may create the same row with a provisional House 0.00.
+        // Treat House opening as verified only after a distinct Admin audit event.
+        $houseOpeningVerified = DB::table('audit_logs')
+            ->where('action', 'house.opening.saved')
+            ->where('entity_type', 'opening_member_balances')
+            ->where('entity_id', $member)->exists();
 
         return view('house.show', [
             'month' => $month, 'actor' => $actor, 'admin' => $admin,
             'user' => $user, 'period' => $period, 'bill' => $bill, 'items' => $items,
             'payments' => $payments, 'allocations' => $allocations,
             'balance' => $this->balance($member, $month),
-            'openingExists' => $opening !== null,
+            'openingExists' => $houseOpeningVerified,
         ]);
     }
 
@@ -161,6 +163,14 @@ class HouseController extends Controller
             $this->lockAdmin($actorId);
             $this->findMember($member, true);
             $period = $this->openPeriod($month.'-01');
+
+            $lifecycle = DB::table('users')->where('id', $member)
+                ->first(['joined_on', 'left_on']);
+            if (($lifecycle->joined_on && $lifecycle->joined_on > CarbonImmutable::parse($month.'-01')->endOfMonth()->toDateString())
+                || ($lifecycle->left_on && $lifecycle->left_on < $month.'-01')) {
+                throw ValidationException::withMessages(['month' =>
+                    'This member was not part of the House for the selected billing month.']);
+            }
 
             // Prevent retroactive claim edits after cash has been allocated.
             if (DB::table('house_payments')
@@ -287,6 +297,20 @@ class HouseController extends Controller
                 }
 
                 $period = $this->openPeriod($month.'-01');
+                $memberInfo = DB::table('users')->where('id', $member)
+                    ->first(['joined_on', 'created_at']);
+
+                if ($memberInfo && (
+                    ($memberInfo->joined_on && $memberInfo->joined_on < '2027-01-01')
+                    || (! $memberInfo->joined_on && substr((string) $memberInfo->created_at, 0, 10) < '2027-01-01')
+                ) && ! DB::table('audit_logs')
+                    ->where('action', 'house.opening.saved')
+                    ->where('entity_type', 'opening_member_balances')
+                    ->where('entity_id', $member)->exists()) {
+                    throw ValidationException::withMessages(['amount' =>
+                        'Verify this existing member’s January 2027 House opening and historical fee claims before accepting payment.']);
+                }
+
                 $later = DB::table('house_payments')->where('member_id', $member)
                     ->where('status', 'posted')
                     ->where('payment_date', '>', $data['payment_date'])->exists();
