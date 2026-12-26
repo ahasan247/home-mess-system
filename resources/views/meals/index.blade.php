@@ -9,11 +9,10 @@
     <section class="admin-container">
         <div class="admin-heading meal-top">
             <div>
-                <p class="eyebrow">DAILY MEAL MANAGEMENT</p>
                 <h1>Daily Meals</h1>
                 <p class="muted">
-                    {{ \Carbon\CarbonImmutable::parse($date)->format('l, d F Y') }}
-                    · {{ \Carbon\CarbonImmutable::parse($date)->format('F Y') }}
+                    {{ \Carbon\CarbonImmutable::parse($date)->format('D, d M Y') }}
+
                 </p>
             </div>
             <span class="badge-soft {{ $period && $period->status === 'closed' ? 'inactive' : 'active' }}">
@@ -40,21 +39,21 @@
             <div class="notice">Your account is inactive. Only your own historical meals are available, in read-only mode.</div>
         @elseif(!$canEdit)
             <div class="notice">This month is closed. Admin must reopen it before anyone can change menus or attendance.</div>
-        @else
-            <div class="notice success">Any active member may set Lunch/Dinner menus and record attendance for any eligible member.</div>
         @endif
 
         <section class="admin-panel">
-            <form method="GET" action="{{ route('meals.index') }}" class="meal-date-toolbar">
+            <form method="GET" action="{{ route('meals.index') }}" class="meal-date-toolbar" aria-label="Select meal date">
                 @if($prevDate)
-                    <a class="btn btn-outline" href="{{ route('meals.index', ['date' => $prevDate]) }}" aria-label="Previous day">← Previous</a>
+                    <a class="btn btn-outline meal-date-nav" href="{{ route('meals.index', ['date' => $prevDate]) }}" aria-label="Previous day">‹</a>
+                @else
+                    <span class="meal-date-nav is-disabled" aria-hidden="true">‹</span>
                 @endif
                 <div class="date-input">
-                    <label for="meal-date">Select Date</label>
-                    <input type="date" id="meal-date" name="date" min="2027-01-01" value="{{ $date }}" required>
+                    <label class="visually-hidden" for="meal-date">Select Date</label>
+                    <input type="date" id="meal-date" name="date" min="2027-01-01" value="{{ $date }}" aria-label="Meal date" required>
                 </div>
-                <button class="btn btn-primary" type="submit">View</button>
-                <a class="btn btn-outline" href="{{ route('meals.index', ['date' => $nextDate]) }}" aria-label="Next day">Next →</a>
+                <button class="btn btn-primary meal-date-view" type="submit">Go</button>
+                <a class="btn btn-outline meal-date-nav" href="{{ route('meals.index', ['date' => $nextDate]) }}" aria-label="Next day">›</a>
             </form>
         </section>
 
@@ -86,7 +85,7 @@
                             <input type="hidden" name="date" value="{{ $date }}">
                             <input type="hidden" name="meal_type" value="{{ $slot }}">
                             <div class="form-group">
-                                <label for="menu-{{ $slot }}">Shared {{ $label }} Menu</label>
+                                <label for="menu-{{ $slot }}">Menu</label>
                                 <select id="menu-{{ $slot }}" name="menu_item_id" required>
                                     <option value="">Select a menu</option>
                                     @foreach($menus as $menu)
@@ -99,11 +98,6 @@
                             </div>
                             <button type="submit" class="btn btn-outline">Save Menu</button>
                         </form>
-                        @if($session)
-                            <p class="meal-hint">Changing the selected menu recalculates saved own and guest units. Resaving the same menu retains its previous weight.</p>
-                        @else
-                            <p class="meal-hint">Choose the menu first to enable attendance entry.</p>
-                        @endif
                     @endif
 
                     @if($session)
@@ -196,7 +190,7 @@
 
                                     @if($canEdit)
                                         <button class="btn btn-primary meal-save" type="submit">Save {{ $label }} Attendance</button>
-                                        <p class="meal-hint">Not entered = no attendance record. No meal (0) = explicitly confirmed. Guest portions cost half the menu weight and belong to the host member.</p>
+                                        <details class="meal-help"><summary>Meal entry help</summary><p>Not entered means no record; No meal (0) is confirmed. Each guest counts as half the selected menu weight, charged to the host.</p></details>
                                     @endif
                                 </form>
                             @endif
@@ -208,8 +202,8 @@
 
         <section class="admin-panel">
             <div class="meal-header-row">
-                <h2>{{ \Carbon\CarbonImmutable::parse($date)->format('F Y') }} — Weighted Summary</h2>
-                <span class="meal-slot-badge">{{ $readOnly ? 'Your account only' : 'All registered members' }}</span>
+                <h2>{{ \Carbon\CarbonImmutable::parse($date)->format('F Y') }} summary</h2>
+                <span class="meal-slot-badge">{{ $readOnly ? 'Personal' : 'All members' }}</span>
             </div>
             <div class="admin-list-wrap">
                 <table class="meal-summary-table">
@@ -238,7 +232,6 @@
                     </tbody>
                 </table>
             </div>
-            <p class="meal-hint">Meal cost and monthly closing balances will be calculated in the Accounting phase. This screen stores exact weighted attendance units.</p>
         </section>
     </section>
 </main>
