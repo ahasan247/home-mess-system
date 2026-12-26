@@ -697,6 +697,11 @@ class AccountingController extends Controller
             $issues[] = $missingAttendance.' member attendance values are not explicitly recorded.';
         }
 
+        if ($period && $period->status === 'closed') {
+            // Closed months are shown in review mode; they may only be reopened.
+            // Completeness is checked again when Admin attempts to re-close.
+        }
+
         if ($period) {
             foreach (['bazar_entries' => 'bazar', 'manual_deposits' => 'manual_deposit'] as $table => $sourceType) {
                 $sourceRows = DB::table($table)->where('period_id', $period->id)
@@ -717,11 +722,12 @@ class AccountingController extends Controller
                 }
             }
 
-            $funds = DB::table('account_ledger_entries')
-                ->where('period_id', '<=', $period->id)
-                ->whereIn('account_type', ['bazar_fund', 'development_fund'])
-                ->select('account_type')->selectRaw('SUM(amount) AS balance')
-                ->groupBy('account_type')->get()->keyBy('account_type');
+            $funds = DB::table('account_ledger_entries as l')
+                ->join('monthly_periods as p', 'p.id', '=', 'l.period_id')
+                ->where('p.period_month', '<=', $month.'-01')
+                ->whereIn('l.account_type', ['bazar_fund', 'development_fund'])
+                ->select('l.account_type')->selectRaw('SUM(l.amount) AS balance')
+                ->groupBy('l.account_type')->get()->keyBy('account_type');
 
             foreach (['bazar_fund', 'development_fund'] as $fund) {
                 $opening = $januaryId ? DB::table('opening_fund_balances')
