@@ -116,7 +116,7 @@
                                         {{ $mine->own_meal ? 'Eating' : 'No own meal' }}
                                         · {{ $mine->guest_count }} guest(s)
                                     </span>
-                                    <strong>{{ rtrim(rtrim((string)$mine->weighted_units, '0'), '.') }} units</strong>
+                                    <strong>{{ (rtrim(rtrim((string)$mine->weighted_units, '0'), '.') ?: '0') }} units</strong>
                                 </div>
                             @endif
                         @else
@@ -151,7 +151,7 @@
                                                     <strong>{{ $member->name }}</strong>
                                                     <small>
                                                         {{ $member->role === 'admin' ? 'Admin' : 'Member' }}
-                                                        · Month: {{ rtrim(rtrim((string)($monthly->total_units ?? '0.000000'), '0'), '.') }} units
+                                                        · Month: {{ (rtrim(rtrim((string)($monthly->total_units ?? '0.000000'), '0'), '.') ?: '0') }} units
                                                     </small>
                                                 </div>
 
@@ -159,7 +159,7 @@
                                                     <label for="{{ $slot }}-own-{{ $member->id }}">Own meal</label>
                                                     <select id="{{ $slot }}-own-{{ $member->id }}"
                                                         name="attendance[{{ $member->id }}][own_meal]"
-                                                        data-own-meal>
+                                                        data-own-meal @disabled(!$canEdit)>
                                                         <option value="" @selected($valueOwn === null || $valueOwn === '')>Not entered</option>
                                                         <option value="1" @selected((string)$valueOwn === '1')>Eating (1)</option>
                                                         <option value="0" @selected((string)$valueOwn === '0')>No meal (0)</option>
@@ -171,11 +171,11 @@
                                                     <input id="{{ $slot }}-guest-{{ $member->id }}"
                                                         type="number" min="0" max="99" step="1"
                                                         name="attendance[{{ $member->id }}][guest_count]"
-                                                        value="{{ $valueGuest }}" data-guest-count required>
+                                                        value="{{ $valueGuest }}" data-guest-count required @disabled(!$canEdit)>
                                                 </div>
 
                                                 <div class="meal-units">
-                                                    <span data-row-units>{{ $saved ? rtrim(rtrim((string)$saved->weighted_units, '0'), '.') : '—' }}</span>
+                                                    <span data-row-units>{{ $saved ? (rtrim(rtrim((string)$saved->weighted_units, '0'), '.') ?: '0') : '—' }}</span>
                                                     <small>units</small>
                                                 </div>
 
@@ -222,14 +222,14 @@
                         </tr>
                     </thead>
                     <tbody>
-                        @forelse($members as $member)
+                        @forelse($monthlyMembers as $member)
                             @php $summary = $monthlyStats->get($member->id); @endphp
                             <tr>
                                 <td><strong>{{ $member->name }}</strong></td>
                                 <td>{{ $summary->own_count ?? 0 }}</td>
                                 <td>{{ $summary->guest_count ?? 0 }}</td>
                                 <td>
-                                    <strong>{{ rtrim(rtrim((string)($summary->total_units ?? '0.000000'), '0'), '.') }}</strong>
+                                    <strong>{{ (rtrim(rtrim((string)($summary->total_units ?? '0.000000'), '0'), '.') ?: '0') }}</strong>
                                 </td>
                             </tr>
                         @empty
