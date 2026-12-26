@@ -799,6 +799,16 @@ class HouseController extends Controller
             ->with('status', 'Expense cancelled; its Development Fund debit was reversed.');
     }
 
+    /** Trusted internal reader for closing and exit settlement; never a public HTTP route. */
+    public function balanceForMonth(int $member, string $month): array
+    {
+        if (! preg_match('/\A20\d{2}-(?:0[1-9]|1[0-2])\z/D', $month) || $month < '2027-01') {
+            throw new \InvalidArgumentException('Invalid accounting month.');
+        }
+
+        return $this->balance($member, $month);
+    }
+
     private function balance(int $member, string $month): array
     {
         $jan = DB::table('monthly_periods')->where('period_month', '2027-01-01')->first();
