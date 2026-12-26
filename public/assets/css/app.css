@@ -184,3 +184,13 @@ textarea:focus-visible{outline:3px solid rgba(15,118,110,.13);border-color:var(-
 .account-opening-row input{height:43px;font-size:.86rem}
 @media(max-width:850px){.account-stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:650px){.account-opening-row{grid-template-columns:1fr;gap:9px}.account-stats{gap:9px}.account-stat{padding:15px 12px}.account-table td,.account-table th{font-size:.79rem;padding:10px 8px}}
+
+
+/* Phase 6 — private House Accounts & Development Fund. */
+.house-summary-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:22px}
+.house-summary-grid .account-stat{min-width:0}
+.fund-actions{margin-top:7px;gap:12px;align-items:flex-start}
+.fund-actions a{font-size:.85rem;color:var(--brand);text-decoration:none}
+.fund-actions .bazar-cancel{margin-top:0}
+@media(max-width:800px){.house-summary-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:500px){.house-summary-grid{grid-template-columns:1fr}}

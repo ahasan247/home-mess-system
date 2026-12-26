@@ -21,7 +21,7 @@
         @if ($user->status === 'inactive')
             <div class="notice">Your account is read-only. You can review your own historical meal attendance.</div>
         @else
-            <div class="notice success">Daily Meals, Bazar, Deposits and Monthly Meal Accounting are available. House Billing is upcoming.</div>
+            <div class="notice success">Daily Meals, Bazar, Deposits and Monthly Meal Accounting are available. House Billing and Development Fund are now available.</div>
         @endif
 
         @if ($stats !== null)
@@ -55,6 +55,10 @@
                 <a class="module-tile module-link" href="{{ route('bazar.index') }}"><span class="module-icon">🛒</span><strong>Bazar</strong><small>Record and view shopping</small></a>
                 <a class="module-tile module-link" href="{{ route('deposits.index') }}"><span class="module-icon">৳</span><strong>Deposits</strong><small>Member credits and fund</small></a>
                 <a class="module-tile module-link" href="{{ route('accounting.index') }}"><span class="module-icon">▤</span><strong>Accounting</strong><small>Meal cost & balances</small></a>
+                <a class="module-tile module-link" href="{{ route('house.index') }}"><span class="module-icon">🏠</span><strong>House Bills</strong><small>Private dues & payments</small></a>
+                @if($user->status === 'active')
+                    <a class="module-tile module-link" href="{{ route('fund.index') }}"><span class="module-icon">🏗</span><strong>Development Fund</strong><small>Fees collected & expenses</small></a>
+                @endif
             </div>
         </section>
     </section>
