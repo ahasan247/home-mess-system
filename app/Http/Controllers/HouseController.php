@@ -291,6 +291,8 @@ class HouseController extends Controller
     public function paymentForm(Request $request, int $member): View
     {
         $user = $this->findMember($member);
+        abort_if(DB::table('users')->where('id', $member)
+            ->where('settlement_status', 'settled')->exists(), 403, 'Final settlement already confirmed.');
         $month = $this->month($request);
         $period = DB::table('monthly_periods')->where('period_month', $month.'-01')->first();
         abort_if($period && $period->status === 'closed', 403);
@@ -319,6 +321,11 @@ class HouseController extends Controller
             DB::transaction(function () use ($request, $member, $data, $month, $amount, $actorId): void {
                 $this->lockAdmin($actorId);
                 $this->findMember($member, true);
+                if (DB::table('users')->where('id', $member)
+                    ->where('settlement_status', 'settled')->exists()) {
+                    throw ValidationException::withMessages(['amount' =>
+                        'Final settlement is confirmed. Additional House cash receipts are not permitted.']);
+                }
 
                 $previous = DB::table('house_payments')->where('request_key', $data['request_key'])->first();
                 if ($previous) {
@@ -456,6 +463,13 @@ class HouseController extends Controller
             $this->lockAdmin($actorId);
             $record = DB::table('house_payments')->where('id', $payment)->first();
             abort_unless($record, 404);
+
+            if (DB::table('users')->where('id', $record->member_id)
+                ->where('settlement_status', 'settled')->exists()) {
+                throw ValidationException::withMessages(['reason' =>
+                    'A confirmed final settlement uses this account. House receipts cannot be voided afterward.']);
+            }
+
             $period = $this->openExistingPeriod((int) $record->period_id);
 
             $record = DB::table('house_payments')->where('id', $payment)->lockForUpdate()->first();
