@@ -117,7 +117,7 @@ class HouseController extends Controller
                 DB::table('house_charge_defaults')->updateOrInsert(
                     ['member_id' => $member, 'charge_type' => $kind],
                     ['default_amount' => $amount, 'updated_by' => $actorId,
-                        'updated_at' => now(), 'created_at' => now()]
+                        'updated_at' => now()]
                 );
             }
             $this->audit($request, $actorId, null, 'house.defaults.saved',
@@ -203,7 +203,8 @@ class HouseController extends Controller
                     if ((string) $previous->amount === $amount) {
                         continue;
                     }
-                    $this->reverseActive('house_bill_item', $itemId, $actorId, 1);
+                    $this->reverseActive('house_bill_item', $itemId, $actorId,
+                        MessHelper::moneyToCents((string) $previous->amount) > 0 ? 1 : 0);
                     DB::table('house_bill_items')->where('id', $itemId)
                         ->update(['amount' => $amount, 'updated_at' => now()]);
                 }
@@ -302,7 +303,6 @@ class HouseController extends Controller
                     ->orderByRaw("CASE WHEN i.charge_type = 'development_fee' THEN 0 ELSE 1 END")
                     ->orderBy('i.charge_month')
                     ->orderBy('i.id')
-                    ->lockForUpdate()
                     ->get(['i.id', 'i.amount', 'i.charge_type']);
 
                 $allocated = collect();
@@ -739,27 +739,34 @@ class HouseController extends Controller
             ->where('account_type', 'house')->where('member_id', $member)
             ->where('entry_date', '<', $start)->sum('amount');
 
-        $during = DB::table('account_ledger_entries')
+        $next = CarbonImmutable::parse($start)->addMonth()->toDateString();
+        // Ledger net includes reversals. Separate gross charges and cash receipt
+        // totals come from the current posted bill/receipt source records.
+        $net = (string) DB::table('account_ledger_entries')
             ->where('account_type', 'house')->where('member_id', $member)
-            ->where('entry_date', '>=', $start)
-            ->where('entry_date', '<', CarbonImmutable::parse($start)->addMonth()->toDateString())
-            ->selectRaw("SUM(CASE WHEN entry_kind = 'house_charge' THEN amount
-                WHEN entry_kind = 'reversal' AND amount > 0 THEN amount ELSE 0 END) AS charges")
-            ->selectRaw("SUM(CASE WHEN entry_kind = 'house_payment' THEN -amount
-                WHEN entry_kind = 'reversal' AND amount < 0 THEN -amount ELSE 0 END) AS payments")
-            ->selectRaw('SUM(amount) AS net')
-            ->first();
+            ->where('entry_date', '>=', $start)->where('entry_date', '<', $next)
+            ->sum('amount');
+        $charges = (string) DB::table('house_bill_items as i')
+            ->join('house_bills as b', 'b.id', '=', 'i.house_bill_id')
+            ->join('monthly_periods as p', 'p.id', '=', 'b.period_id')
+            ->where('b.status', 'posted')->where('b.member_id', $member)
+            ->where('p.period_month', $start)->where('i.is_opening_component', 0)
+            ->sum('i.amount');
+        $payments = (string) DB::table('house_payments')
+            ->where('member_id', $member)->where('status', 'posted')
+            ->where('payment_date', '>=', $start)->where('payment_date', '<', $next)
+            ->sum('amount');
 
         $openingCents = MessHelper::signedMoneyToCents((string) ($opening ?? '0.00'))
             + MessHelper::signedMoneyToCents($before);
         $closingCents = $openingCents
-            + MessHelper::signedMoneyToCents((string) ($during->net ?? '0.00'));
+            + MessHelper::signedMoneyToCents($net);
 
         return [
             'opening' => MessHelper::centsToMoney($openingCents),
             'closing' => MessHelper::centsToMoney($closingCents),
-            'charges' => (string) ($during->charges ?? '0.00'),
-            'payments' => (string) ($during->payments ?? '0.00'),
+            'charges' => $charges,
+            'payments' => $payments,
         ];
     }
 
