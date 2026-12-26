@@ -13,7 +13,7 @@ Artisan::command('mess:create-admin', function (): int {
 
     $name = trim((string) $this->ask('Admin full name'));
     $username = trim((string) $this->ask('Admin username (3-80 letters/numbers/dot/_/-)'));
-    $password = (string) $this->secret('Admin password (12-72 bytes)');
+    $password = (string) $this->secret('Admin password');
     $confirmation = (string) $this->secret('Confirm admin password');
 
     if ($name === '' || strlen($name) > 120) {
@@ -26,8 +26,8 @@ Artisan::command('mess:create-admin', function (): int {
         return 1;
     }
 
-    if (strlen($password) < 12 || strlen($password) > 72) {
-        $this->error('Password must contain 12-72 bytes.');
+    if ($password === '') {
+        $this->error('Password cannot be empty.');
         return 1;
     }
 
