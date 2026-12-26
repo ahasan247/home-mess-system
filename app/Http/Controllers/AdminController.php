@@ -194,7 +194,7 @@ class AdminController extends Controller
                     'status' => $update['status'] ?? $old->status,
                     'settlement_status' => $update['settlement_status'] ?? $old->settlement_status,
                     'joined_on' => $update['joined_on'],
-                    'left_on' => $update['left_on'] ?? $old->left_on,
+                    'left_on' => array_key_exists('left_on', $update) ? $update['left_on'] : $old->left_on,
                     'password_changed' => isset($data['password']),
                 ], $reason ?: null);
             }, 3);

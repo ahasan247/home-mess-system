@@ -60,7 +60,21 @@
                 </table>
             </div>
 
-            <div class="pagination-container">{{ $members->links() }}</div>
+            <div class="pagination-container">@if($members->hasPages())
+                <div class="action-row">
+                    @if($members->onFirstPage())
+                        <span class="btn btn-outline" aria-disabled="true">Previous</span>
+                    @else
+                        <a class="btn btn-outline" href="{{ $members->previousPageUrl() }}">Previous</a>
+                    @endif
+                    <span class="text-small">Page {{ $members->currentPage() }} of {{ $members->lastPage() }}</span>
+                    @if($members->hasMorePages())
+                        <a class="btn btn-outline" href="{{ $members->nextPageUrl() }}">Next</a>
+                    @else
+                        <span class="btn btn-outline" aria-disabled="true">Next</span>
+                    @endif
+                </div>
+            @endif</div>
         </section>
     </section>
 </main>

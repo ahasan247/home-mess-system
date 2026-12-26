@@ -74,7 +74,7 @@
                                 <td><strong>{{ $menu->name }}</strong></td>
                                 <td class="text-small">{{ $menu->code }}</td>
                                 <td>{{ rtrim(rtrim((string)$menu->weight, '0'), '.') }}</td>
-                                <td>{{ rtrim(rtrim(number_format(((float) $menu->weight) / 2, 4, '.', ''), '0'), '.') }}</td>
+                                <td>{{ rtrim(rtrim(number_format(((float) $menu->weight) / 2, 5, '.', ''), '0'), '.') }}</td>
                                 <td><span class="badge-soft {{ $menu->is_active ? 'active' : 'inactive' }}">{{ $menu->is_active ? 'Active' : 'Inactive' }}</span></td>
                                 <td class="text-right"><a href="{{ route('admin.menus.edit', $menu->id) }}">Edit</a></td>
                             </tr>
