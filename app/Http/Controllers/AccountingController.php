@@ -357,6 +357,7 @@ class AccountingController extends Controller
 
         $carry = [];
         $plans = [];
+        $missingCutoverOpenings = [];
         $start = CarbonImmutable::parse('2027-01-01');
         $end = CarbonImmutable::parse($through.'-01');
 
@@ -440,6 +441,9 @@ class AccountingController extends Controller
             unset($row);
 
             $carry = $newCarry;
+            if ($month === '2027-01') {
+                $missingCutoverOpenings = $missing;
+            }
             $totalUnits = MessHelper::microsToUnits($totalMicros);
             $rate = $totalMicros > 0
                 ? $this->preciseRate(MessHelper::centsToMoney($expenseCents), $totalUnits)
@@ -455,7 +459,7 @@ class AccountingController extends Controller
                 'allocated' => MessHelper::centsToMoney($allocatedCents),
                 'unallocated_cents' => $expenseCents - $allocatedCents,
                 'difference' => MessHelper::centsToMoney($expenseCents - $allocatedCents),
-                'missing_openings' => $missing,
+                'missing_openings' => $missingCutoverOpenings,
                 'members' => $rows,
             ];
         }
