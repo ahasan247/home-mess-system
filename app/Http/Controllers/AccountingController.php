@@ -848,7 +848,7 @@ class AccountingController extends Controller
         $month = $this->monthFromRequest($request);
         $type = $request->query('type', 'meal');
         if (! is_string($type) || ! in_array($type, [
-            'meal', 'bazar', 'deposits', 'house', 'development', 'audit',
+            'meal', 'attendance', 'bazar', 'deposits', 'bazar_fund', 'house', 'development', 'audit',
         ], true)) {
             throw ValidationException::withMessages(['type' => 'Choose a valid report type.']);
         }
@@ -860,7 +860,7 @@ class AccountingController extends Controller
         if ($type === 'audit' && ! $admin) {
             abort(403);
         }
-        if ($type === 'development' && ! $active) {
+        if (in_array($type, ['development', 'bazar_fund'], true) && ! $active) {
             abort(403);
         }
 
@@ -889,6 +889,28 @@ class AccountingController extends Controller
                     $item['name'], (string) $item['own_meals'], (string) $item['guest_meals'],
                     $item['units'], $item['opening'], $item['credits'],
                     $item['cost'], $item['closing'],
+                ];
+            }
+        } elseif ($type === 'attendance') {
+            $title = 'Daily Meal Attendance';
+            $headers = ['Date', 'Session', 'Menu', 'Member', 'Own Meal',
+                'Guests', 'Weighted Units'];
+            $query = DB::table('meal_attendance as a')
+                ->join('meal_sessions as s', 's.id', '=', 'a.meal_session_id')
+                ->join('menu_items as m', 'm.id', '=', 's.menu_item_id')
+                ->join('users as u', 'u.id', '=', 'a.member_id')
+                ->where('s.meal_date', '>=', $start)->where('s.meal_date', '<', $end)
+                ->select('s.meal_date', 's.meal_type', 'm.name as menu',
+                    'u.name as member', 'a.own_meal', 'a.guest_count', 'a.weighted_units')
+                ->orderBy('s.meal_date')->orderBy('s.meal_type')->orderBy('a.member_id');
+            if (! $active) {
+                $query->where('a.member_id', $actor->id);
+            }
+            foreach ($query->limit(5000)->get() as $entry) {
+                $rows[] = [
+                    $entry->meal_date, ucfirst($entry->meal_type),
+                    $entry->menu, $entry->member, (string) $entry->own_meal,
+                    (string) $entry->guest_count, (string) $entry->weighted_units,
                 ];
             }
         } elseif ($type === 'bazar') {
@@ -921,6 +943,38 @@ class AccountingController extends Controller
                 $rows[] = [
                     $entry->deposit_date, $entry->name, $entry->deposit_type,
                     (string) $entry->amount, $entry->status, (string) ($entry->remarks ?? ''),
+                ];
+            }
+        } elseif ($type === 'bazar_fund') {
+            $title = 'Common Bazar Fund Movement';
+            $headers = ['Date', 'Movement', 'Source', 'Signed BDT'];
+            $january = DB::table('monthly_periods')
+                ->where('period_month', '2027-01-01')->first(['id']);
+            $opening = $january
+                ? DB::table('opening_fund_balances')->where('period_id', $january->id)
+                    ->where('fund_type', 'bazar_fund')->first(['opening_amount', 'verified_by'])
+                : null;
+
+            if ($month === '2027-01' && $opening) {
+                $rows[] = [
+                    '2027-01-01',
+                    'Verified Opening',
+                    'January historical fund cash (not Member Deposit)',
+                    (string) $opening->opening_amount,
+                ];
+            }
+
+            $entries = DB::table('account_ledger_entries')
+                ->where('account_type', 'bazar_fund')
+                ->where('entry_date', '>=', $start)
+                ->where('entry_date', '<', $end)
+                ->orderBy('entry_date')->orderBy('id')
+                ->get(['entry_date', 'entry_kind', 'source_type', 'source_id', 'amount']);
+            foreach ($entries as $entry) {
+                $rows[] = [
+                    $entry->entry_date, str_replace('_', ' ', $entry->entry_kind),
+                    $entry->source_type.' #'.$entry->source_id,
+                    (string) $entry->amount,
                 ];
             }
         } elseif ($type === 'house') {
