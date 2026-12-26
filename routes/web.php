@@ -15,3 +15,20 @@ Route::middleware('mess.auth')->group(function (): void {
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
     Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
 });
+
+Route::middleware(['mess.auth', 'mess.admin'])->prefix('admin')->name('admin.')->group(function (): void {
+    Route::get('/members', [\App\Http\Controllers\AdminController::class, 'members'])->name('members.index');
+    Route::get('/members/create', [\App\Http\Controllers\AdminController::class, 'createMember'])->name('members.create');
+    Route::post('/members', [\App\Http\Controllers\AdminController::class, 'storeMember'])->name('members.store');
+    Route::get('/members/{member}/edit', [\App\Http\Controllers\AdminController::class, 'editMember'])
+        ->whereNumber('member')->name('members.edit');
+    Route::put('/members/{member}', [\App\Http\Controllers\AdminController::class, 'updateMember'])
+        ->whereNumber('member')->name('members.update');
+
+    Route::get('/menus', [\App\Http\Controllers\AdminController::class, 'menus'])->name('menus.index');
+    Route::post('/menus', [\App\Http\Controllers\AdminController::class, 'storeMenu'])->name('menus.store');
+    Route::get('/menus/{menu}/edit', [\App\Http\Controllers\AdminController::class, 'editMenu'])
+        ->whereNumber('menu')->name('menus.edit');
+    Route::put('/menus/{menu}', [\App\Http\Controllers\AdminController::class, 'updateMenu'])
+        ->whereNumber('menu')->name('menus.update');
+});

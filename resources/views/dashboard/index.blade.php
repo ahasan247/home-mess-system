@@ -27,7 +27,7 @@
         @if ($user->status === 'inactive')
             <div class="notice">Your account is read-only. Historical account views will be available as their modules are released.</div>
         @else
-            <div class="notice success">Authentication is ready. Meal, Bazar and billing modules are the next implementation phases.</div>
+            <div class="notice success">Member and Menu Management are available for Admin. Meal, Bazar and billing modules are upcoming.</div>
         @endif
 
         @if ($stats !== null)
@@ -36,6 +36,17 @@
                 <div class="stat-card"><span>Active members</span><strong>{{ $stats['active_members'] }}</strong></div>
                 <div class="stat-card"><span>Available menus</span><strong>{{ $stats['active_menus'] }}</strong></div>
             </div>
+        @endif
+
+        @if ($stats !== null)
+            <section class="workspace-card admin-shortcuts">
+                <h2>Admin Management</h2>
+                <p class="muted">Manage members and available meal menus.</p>
+                <div class="action-row">
+                    <a class="btn btn-primary" href="{{ route('admin.members.index') }}">Manage Members</a>
+                    <a class="btn btn-outline" href="{{ route('admin.menus.index') }}">Menu Catalog</a>
+                </div>
+            </section>
         @endif
 
         <section class="workspace-card">
