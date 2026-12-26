@@ -194,3 +194,19 @@ textarea:focus-visible{outline:3px solid rgba(15,118,110,.13);border-color:var(-
 .fund-actions .bazar-cancel{margin-top:0}
 @media(max-width:800px){.house-summary-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:500px){.house-summary-grid{grid-template-columns:1fr}}
+
+
+/* Phase 7 — controlled month close, exit settlement and report exports. */
+.closing-confirm{display:flex;align-items:flex-start;gap:11px;padding:12px 0 16px;
+    font-size:.89rem;font-weight:500;color:var(--ink);line-height:1.5}
+.closing-confirm input[type=checkbox]{height:19px;width:19px;flex:0 0 19px;
+    margin:2px 0 0;accent-color:var(--brand)}
+.report-actions{margin-bottom:16px}
+.report-actions .btn{display:inline-flex;justify-content:center;align-items:center}
+.report-table{font-variant-numeric:tabular-nums}
+.report-table th{white-space:nowrap}
+.report-table td{max-width:320px;overflow-wrap:anywhere}
+@media(max-width:700px){
+    .report-actions .btn{flex:1 1 150px}
+    .report-table th,.report-table td{padding:9px 8px;font-size:.79rem}
+}

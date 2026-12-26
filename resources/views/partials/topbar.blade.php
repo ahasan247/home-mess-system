@@ -14,7 +14,13 @@
             <a href="{{ route('fund.index') }}" @if(request()->routeIs('fund.*')) aria-current="page" @endif>Development Fund</a>
         @endif
         <a href="{{ route('accounting.index') }}" @if(request()->routeIs('accounting.*')) aria-current="page" @endif>Accounting</a>
+        <a href="{{ route('reports.index') }}" @if(request()->routeIs('reports.*')) aria-current="page" @endif>Reports</a>
+        @if($navUser && $navUser->status === 'inactive' && $navUser->settlement_status === 'settled')
+            <a href="{{ route('settlement.my-receipt') }}">My Exit Receipt</a>
+        @endif
         @if($navAdmin)
+            <a href="{{ route('closing.index') }}" @if(request()->routeIs('closing.*')) aria-current="page" @endif>Month Close</a>
+            <a href="{{ route('admin.settlements.index') }}" @if(request()->routeIs('admin.settlements.*')) aria-current="page" @endif>Exit Settlement</a>
             <a href="{{ route('admin.members.index') }}" @if(request()->routeIs('admin.members.*')) aria-current="page" @endif>Members</a>
             <a href="{{ route('admin.menus.index') }}" @if(request()->routeIs('admin.menus.*')) aria-current="page" @endif>Menus</a>
         @endif

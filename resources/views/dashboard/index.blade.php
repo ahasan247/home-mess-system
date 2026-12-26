@@ -19,9 +19,9 @@
         </div>
 
         @if ($user->status === 'inactive')
-            <div class="notice">Your account is read-only. You can review your own historical meal attendance.</div>
+            <div class="notice">Your account is read-only. You can review your own historical Meal, Bazar, House and Report records.</div>
         @else
-            <div class="notice success">Daily Meals, Bazar, Deposits and Monthly Meal Accounting are available. House Billing and Development Fund are now available.</div>
+            <div class="notice success">Daily Meals, Bazar, Deposits, House Billing, Development Fund and Monthly Reports are available.</div>
         @endif
 
         @if ($stats !== null)
@@ -39,6 +39,8 @@
                 <div class="action-row">
                     <a class="btn btn-primary" href="{{ route('admin.members.index') }}">Manage Members</a>
                     <a class="btn btn-outline" href="{{ route('admin.menus.index') }}">Menu Catalog</a>
+                    <a class="btn btn-outline" href="{{ route('closing.index') }}">Month Closing</a>
+                    <a class="btn btn-outline" href="{{ route('admin.settlements.index') }}">Exit Settlements</a>
                 </div>
             </section>
         @endif
@@ -58,6 +60,10 @@
                 <a class="module-tile module-link" href="{{ route('house.index') }}"><span class="module-icon">🏠</span><strong>House Bills</strong><small>Private dues & payments</small></a>
                 @if($user->status === 'active')
                     <a class="module-tile module-link" href="{{ route('fund.index') }}"><span class="module-icon">🏗</span><strong>Development Fund</strong><small>Fees collected & expenses</small></a>
+                @endif
+                <a class="module-tile module-link" href="{{ route('reports.index') }}"><span class="module-icon">📊</span><strong>Monthly Reports</strong><small>PDF & Excel exports</small></a>
+                @if($user->status === 'inactive' && $user->settlement_status === 'settled')
+                    <a class="module-tile module-link" href="{{ route('settlement.my-receipt') }}"><span class="module-icon">📄</span><strong>Final Receipt</strong><small>Download your own receipt</small></a>
                 @endif
             </div>
         </section>
