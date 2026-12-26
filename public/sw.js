@@ -1,10 +1,10 @@
 /* Only public static assets are cached. Never cache authenticated HTML, redirects or financial data. */
 'use strict';
-const CACHE = 'home-mess-static-v1';
+const CACHE = 'home-mess-static-v2';
 const ROOT = new URL('./', self.location.href);
 const FILES = [
  'offline.html','assets/css/app.css','assets/js/bazar.js',
- 'assets/js/meal.js','assets/js/pwa.js',
+ 'assets/js/meal.js','assets/js/pwa.js','assets/js/navigation.js',
  'assets/icons/icon-192.png','assets/icons/icon-512.png',
  'assets/icons/icon-maskable-512.png','assets/icons/apple-touch-icon.png'
 ];
@@ -39,13 +39,13 @@ self.addEventListener('fetch', event => {
    return;
  }
 
- if (url.search === '' && STATIC.has(url.pathname)) {
+ if (STATIC.has(url.pathname)) {
    event.respondWith(fetch(req).then(response => {
      if (response.ok && response.type === 'basic') {
        const copy = response.clone();
        event.waitUntil(caches.open(CACHE).then(cache => cache.put(req, copy)));
      }
      return response;
-   }).catch(() => caches.match(req)));
+   }).catch(() => caches.match(req).then(cached => cached || caches.match(url.pathname))));
  }
 });
