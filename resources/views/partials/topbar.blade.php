@@ -7,6 +7,8 @@
     <nav class="admin-links" aria-label="Main navigation">
         <a href="{{ route('dashboard') }}" @if(request()->routeIs('dashboard')) aria-current="page" @endif>Dashboard</a>
         <a href="{{ route('meals.index') }}" @if(request()->routeIs('meals.*')) aria-current="page" @endif>Meals</a>
+        <a href="{{ route('bazar.index') }}" @if(request()->routeIs('bazar.*')) aria-current="page" @endif>Bazar</a>
+        <a href="{{ route('deposits.index') }}" @if(request()->routeIs('deposits.*')) aria-current="page" @endif>Deposits</a>
         @if($navAdmin)
             <a href="{{ route('admin.members.index') }}" @if(request()->routeIs('admin.members.*')) aria-current="page" @endif>Members</a>
             <a href="{{ route('admin.menus.index') }}" @if(request()->routeIs('admin.menus.*')) aria-current="page" @endif>Menus</a>

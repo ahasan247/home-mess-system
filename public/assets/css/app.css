@@ -125,3 +125,38 @@ select:focus{outline:3px solid rgba(15,118,110,.16);border-color:var(--brand)}
 .meal-attendance-title{margin-top:19px;font-weight:750;margin-bottom:10px}
 @media(max-width:720px){.meal-row{grid-template-columns:minmax(0,1fr) minmax(110px,1fr);gap:9px}.meal-units{text-align:left}.meal-date-toolbar{align-items:stretch}.meal-date-toolbar .date-input{flex:1}.meal-date-toolbar input{width:100%}}
 @media(max-width:390px){.meal-row{padding:10px;gap:8px}.meal-menu-form .btn{width:100%}.meal-date-toolbar .btn{padding:9px 12px}}
+
+
+/* Phase 4 — shopping, deposits and reversible accounting. */
+.bazar-filter{display:flex;gap:10px;flex-wrap:wrap;align-items:end;margin-bottom:16px}
+.bazar-filter>div{min-width:180px;flex:0 1 220px}
+.bazar-filter input[type=month]{height:44px}
+.bazar-filter .btn{display:inline-flex;align-items:center;justify-content:center;white-space:nowrap}
+.bazar-kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}
+.bazar-kpi{padding:18px;border:1px solid var(--line);border-radius:14px;background:#f9fcfc;display:flex;flex-direction:column;gap:6px}
+.bazar-kpi span{font-size:.82rem;color:var(--muted)}
+.bazar-kpi strong{font-size:clamp(1.28rem,3vw,1.75rem);font-variant-numeric:tabular-nums}
+.bazar-kpi small{font-size:.75rem;color:var(--muted)}
+.balance-negative{color:#b82d36}
+.balance-positive{color:#0a7c65}
+.bazar-section-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
+.bazar-section-head h2{margin:0}
+.bazar-table td small{display:block;font-size:.74rem;line-height:1.35;margin-top:3px;color:var(--muted)}
+.bazar-table td strong{white-space:nowrap}
+.bazar-cancel{margin-top:7px;text-align:left;max-width:205px;display:inline-block}
+.bazar-cancel>summary{cursor:pointer;color:#b32635;font-size:.83rem;font-weight:700}
+.bazar-cancel form{display:flex;gap:8px;flex-direction:column;margin-top:10px}
+.bazar-cancel form label{font-size:.74rem;margin-bottom:0}
+.bazar-cancel form input{height:39px;min-width:180px}
+.btn-danger{background:#b32635;color:white;padding:8px 12px;font-size:.78rem}
+.btn-danger:hover{background:#92202b}
+textarea{display:block;width:100%;min-height:90px;border-radius:12px;border:1px solid #cad8dd;padding:12px 14px;background:#fff;font:inherit;color:var(--ink);resize:vertical}
+textarea:focus-visible{outline:3px solid rgba(15,118,110,.13);border-color:var(--brand)}
+[data-payer-field][hidden]{display:none}
+@media(max-width:700px){
+  .bazar-filter{align-items:stretch}
+  .bazar-filter>div{flex:1 0 100%}
+  .bazar-filter .btn{flex:1 1 auto}
+  .bazar-kpis{grid-template-columns:1fr}
+  .bazar-table td{min-width:110px}
+}

@@ -34,8 +34,8 @@
                 <div class="form-grid">
                     <div class="form-group">
                         <label for="bazar_date">Bazar Date *</label>
-                        <input id="bazar_date" name="bazar_date" type="date" min="2027-01-01"
-                            @if($entry) min="{{ substr($date, 0, 7) }}-01" max="{{ \Carbon\CarbonImmutable::parse(substr($date, 0, 7).'-01')->endOfMonth()->toDateString() }}" @endif
+                        <input id="bazar_date" name="bazar_date" type="date" min="{{ $entry ? substr($date, 0, 7).'-01' : '2027-01-01' }}"
+                            @if($entry) max="{{ \Carbon\CarbonImmutable::parse(substr($date, 0, 7).'-01')->endOfMonth()->toDateString() }}" @endif
                             value="{{ old('bazar_date', $date) }}" required>
                         @error('bazar_date') <p class="field-error">{{ $message }}</p> @enderror
                     </div>
@@ -60,7 +60,7 @@
                             @foreach($members as $member)
                                 <option value="{{ $member->id }}"
                                     @selected((string)old('payer_member_id', $entry->payer_member_id ?? request()->attributes->get('mess_user')->id) === (string)$member->id)>
-                                    {{ $member->name }}{{ $member->status ?? 'active' ? '' : ' (Inactive)' }}
+                                    {{ $member->name }}{{ ($member->status ?? 'active') === 'inactive' ? ' (Inactive)' : '' }}
                                 </option>
                             @endforeach
                         </select>

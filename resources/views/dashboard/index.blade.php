@@ -21,7 +21,7 @@
         @if ($user->status === 'inactive')
             <div class="notice">Your account is read-only. You can review your own historical meal attendance.</div>
         @else
-            <div class="notice success">Daily Meals are available. Bazar and billing modules are upcoming.</div>
+            <div class="notice success">Daily Meals, Bazar and Deposits are available. Monthly accounting and billing are upcoming.</div>
         @endif
 
         @if ($stats !== null)
@@ -52,8 +52,8 @@
             @endif
             <div class="module-grid">
                 <a class="module-tile module-link" href="{{ route('meals.index') }}"><span class="module-icon">🍽</span><strong>Meals</strong><small>Open daily meals</small></a>
-                <div class="module-tile"><span class="module-icon">🛒</span><strong>Bazar</strong><small>Coming next</small></div>
-                <div class="module-tile"><span class="module-icon">৳</span><strong>Accounts</strong><small>Coming next</small></div>
+                <a class="module-tile module-link" href="{{ route('bazar.index') }}"><span class="module-icon">🛒</span><strong>Bazar</strong><small>Record and view shopping</small></a>
+                <a class="module-tile module-link" href="{{ route('deposits.index') }}"><span class="module-icon">৳</span><strong>Deposits</strong><small>Member credits and fund</small></a>
                 <div class="module-tile"><span class="module-icon">▤</span><strong>Reports</strong><small>Coming next</small></div>
             </div>
         </section>

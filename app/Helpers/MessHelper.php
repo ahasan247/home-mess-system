@@ -61,4 +61,17 @@ final class MessHelper
 
         return ($negative ? '' : '-').$digits;
     }
+
+    /** Format a signed DECIMAL string as Bangladeshi Taka without floats. */
+    public static function formatMoney(string $amount): string
+    {
+        $negative = str_starts_with($amount, '-');
+        $unsigned = $negative ? substr($amount, 1) : $amount;
+        [$whole, $fraction] = array_pad(explode('.', $unsigned, 2), 2, '');
+        $whole = ltrim($whole, '0') ?: '0';
+        $grouped = preg_replace('/\B(?=(\d{3})+(?!\d))/', ',', $whole);
+        $fraction = substr(str_pad($fraction, 2, '0'), 0, 2);
+
+        return ($negative ? '−' : '').'৳'.$grouped.'.'.$fraction;
+    }
 }
