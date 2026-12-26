@@ -312,6 +312,395 @@ class AdminController extends Controller
         return redirect()->route('admin.menus.index')->with('status', 'Menu updated successfully.');
     }
 
+
+    public function settlements(Request $request): View
+    {
+        $members = DB::table('users')
+            ->where('role', 'member')
+            ->where('status', 'inactive')
+            ->select('id', 'name', 'username', 'status', 'settlement_status', 'left_on')
+            ->orderBy('name')->get();
+
+        $settlements = DB::table('member_exit_settlements')
+            ->whereIn('member_id', $members->pluck('id'))
+            ->orderByDesc('id')->get()->groupBy('member_id');
+
+        return view('settlements.index', [
+            'members' => $members,
+            'settlements' => $settlements,
+        ]);
+    }
+
+    public function settlementForm(Request $request, int $member): View
+    {
+        $user = DB::table('users')->where('id', $member)
+            ->where('role', 'member')->first();
+        abort_unless($user, 404);
+
+        $pending = DB::table('member_exit_settlements')
+            ->where('member_id', $member)->where('status', 'pending')
+            ->orderByDesc('id')->first();
+
+        $confirmed = DB::table('member_exit_settlements')
+            ->where('member_id', $member)->where('status', 'confirmed')
+            ->orderByDesc('id')->first();
+
+        $snapshot = null;
+        $notice = null;
+
+        if (! $confirmed && $user->status === 'inactive' && $user->left_on) {
+            $date = now('Asia/Dhaka')->toDateString();
+            $exitMonth = substr($user->left_on, 0, 7);
+
+            if (substr($date, 0, 7) <= $exitMonth) {
+                $notice = 'The leaving month must finish and be closed before final settlement.';
+            } else {
+                $closed = DB::table('monthly_periods')
+                    ->where('period_month', $exitMonth.'-01')->value('status');
+                if ($closed !== 'closed') {
+                    $notice = 'Close the leaving month before preparing a final settlement.';
+                } else {
+                    $snapshot = $this->departureSnapshot($user, $date);
+                }
+            }
+        }
+
+        return view('settlements.form', compact(
+            'user', 'pending', 'confirmed', 'snapshot', 'notice'
+        ));
+    }
+
+    public function prepareSettlement(Request $request, int $member): RedirectResponse
+    {
+        $data = $request->validate([
+            'settlement_date' => ['required', 'date_format:Y-m-d',
+                'after_or_equal:2027-01-01', 'before_or_equal:today'],
+            'remarks' => ['nullable', 'string', 'max:500'],
+        ]);
+        $actorId = (int) $request->attributes->get('mess_user')->id;
+
+        DB::transaction(function () use ($request, $member, $data, $actorId): void {
+            $this->lockSettlementAdmin($actorId);
+
+            $user = DB::table('users')->where('id', $member)
+                ->where('role', 'member')->lockForUpdate()->first();
+            abort_unless($user && $user->status === 'inactive'
+                && $user->settlement_status === 'pending', 403,
+                'Only inactive members awaiting settlement can be prepared.');
+
+            $period = $this->openSettlementPeriod($data['settlement_date']);
+            $snapshot = $this->departureSnapshot($user, $data['settlement_date']);
+
+            if (DB::table('member_exit_settlements')->where('member_id', $member)
+                ->where('status', 'confirmed')->exists()) {
+                throw ValidationException::withMessages([
+                    'settlement_date' => 'This member already has a confirmed final settlement.',
+                ]);
+            }
+
+            $pending = DB::table('member_exit_settlements')
+                ->where('member_id', $member)->where('status', 'pending')
+                ->lockForUpdate()->first();
+
+            $attributes = [
+                'settlement_date' => $data['settlement_date'],
+                'meal_balance_before' => $snapshot['meal_balance_before'],
+                'house_due_before' => $snapshot['house_due_before'],
+                'offset_signed' => $snapshot['offset_signed'],
+                'cash_direction' => $snapshot['cash_direction'],
+                'cash_amount' => $snapshot['cash_amount'],
+                'remarks' => $data['remarks'] ?? null,
+                'updated_at' => now(),
+            ];
+
+            if ($pending) {
+                DB::table('member_exit_settlements')->where('id', $pending->id)
+                    ->update($attributes);
+                $id = (int) $pending->id;
+            } else {
+                $id = DB::table('member_exit_settlements')->insertGetId($attributes + [
+                    'member_id' => $member, 'status' => 'pending',
+                    'created_by' => $actorId, 'created_at' => now(),
+                ]);
+            }
+
+            $this->settlementAudit($request, $actorId, $period->id, 'settlement.prepared',
+                $id, $pending ? [
+                    'meal' => $pending->meal_balance_before,
+                    'house' => $pending->house_due_before,
+                    'amount' => $pending->cash_amount,
+                ] : null, $snapshot);
+        }, 3);
+
+        return redirect()->route('admin.settlements.member', $member)
+            ->with('status', 'Settlement calculation prepared. Confirm only after actual cash is exchanged.');
+    }
+
+    public function confirmSettlement(Request $request, int $settlement): RedirectResponse
+    {
+        $data = $request->validate([
+            'cash_amount' => ['required', 'regex:/\A(?:0|[1-9]\d{0,13})(?:\.\d{1,2})?\z/D'],
+            'actual_cash_confirmed' => ['accepted'],
+        ]);
+        $actorId = (int) $request->attributes->get('mess_user')->id;
+
+        $memberId = DB::transaction(function () use ($request, $settlement, $data, $actorId): int {
+            $this->lockSettlementAdmin($actorId);
+
+            $settlementRow = DB::table('member_exit_settlements')
+                ->where('id', $settlement)->first();
+            abort_unless($settlementRow, 404);
+            $member = DB::table('users')
+                ->where('id', $settlementRow->member_id)
+                ->lockForUpdate()->first();
+            abort_unless($member && $member->role === 'member'
+                && $member->status === 'inactive'
+                && $member->settlement_status === 'pending', 403);
+
+            $period = $this->openSettlementPeriod($settlementRow->settlement_date);
+            $pending = DB::table('member_exit_settlements')
+                ->where('id', $settlement)->lockForUpdate()->first();
+            abort_unless($pending && $pending->status === 'pending', 409,
+                'This settlement was already confirmed.');
+
+            $snapshot = $this->departureSnapshot($member, $pending->settlement_date);
+            foreach ([
+                'meal_balance_before', 'house_due_before',
+                'offset_signed', 'cash_direction', 'cash_amount',
+            ] as $field) {
+                if ((string) $pending->$field !== (string) $snapshot[$field]) {
+                    throw ValidationException::withMessages([
+                        'cash_amount' => 'Balances have changed since preparation. Recalculate the pending settlement first.',
+                    ]);
+                }
+            }
+
+            $actual = \App\Helpers\MessHelper::centsToMoney(
+                \App\Helpers\MessHelper::moneyToCents($data['cash_amount'])
+            );
+            if ($actual !== (string) $pending->cash_amount) {
+                throw ValidationException::withMessages([
+                    'cash_amount' => 'Actual cash must match the calculated final amount.',
+                ]);
+            }
+
+            $m = \App\Helpers\MessHelper::signedMoneyToCents((string) $pending->meal_balance_before);
+            $h = \App\Helpers\MessHelper::signedMoneyToCents((string) $pending->house_due_before);
+            $offset = \App\Helpers\MessHelper::signedMoneyToCents((string) $pending->offset_signed);
+            $mRest = $m - $offset;
+            $hRest = $h - $offset;
+
+            if ($offset !== 0) {
+                $this->settlementLedger((int) $period->id, $pending, $actorId,
+                    'meal', -$offset, 'settlement_offset', 'meal_offset');
+                $this->settlementLedger((int) $period->id, $pending, $actorId,
+                    'house', -$offset, 'settlement_offset', 'house_offset');
+            }
+
+            // Explicit cash postings zero each remaining signed account balance.
+            // Net actual cash direction/amount is mRest - hRest.
+            if ($mRest !== 0) {
+                $this->settlementLedger((int) $period->id, $pending, $actorId,
+                    'meal', -$mRest, 'settlement_cash', 'meal_cash');
+            }
+            if ($hRest !== 0) {
+                $this->settlementLedger((int) $period->id, $pending, $actorId,
+                    'house', -$hRest, 'settlement_cash', 'house_cash');
+            }
+
+            $receipt = 'HM-EXIT-'.strtoupper(\Illuminate\Support\Str::random(16));
+            DB::table('member_exit_settlements')->where('id', $settlement)->update([
+                'status' => 'confirmed',
+                'receipt_number' => $receipt,
+                'confirmed_by' => $actorId,
+                'confirmed_at' => now(),
+                'updated_at' => now(),
+            ]);
+            DB::table('users')->where('id', $member->id)->update([
+                'settlement_status' => 'settled',
+                'updated_at' => now(),
+            ]);
+
+            $this->settlementAudit($request, $actorId, $period->id, 'settlement.confirmed',
+                $settlement, [
+                    'status' => 'pending',
+                    'meal_balance_before' => $pending->meal_balance_before,
+                    'house_due_before' => $pending->house_due_before,
+                ], [
+                    'status' => 'confirmed',
+                    'receipt_number' => $receipt,
+                    'offset_signed' => $pending->offset_signed,
+                    'cash_direction' => $pending->cash_direction,
+                    'cash_amount' => $pending->cash_amount,
+                    'actual_cash_confirmed' => true,
+                ]);
+
+            return (int) $member->id;
+        }, 3);
+
+        return redirect()->route('admin.settlements.member', $memberId)
+            ->with('status', 'Final settlement confirmed and receipt issued. Meal/House balances are settled.');
+    }
+
+    private function departureSnapshot(object $member, string $date): array
+    {
+        $leftOn = (string) ($member->left_on ?? '');
+        if ($leftOn === '') {
+            throw ValidationException::withMessages(['settlement_date' =>
+                'Set the leaving date when deactivating the member.']);
+        }
+
+        $exitMonth = substr($leftOn, 0, 7);
+        $month = substr($date, 0, 7);
+        if ($month <= $exitMonth) {
+            throw ValidationException::withMessages(['settlement_date' =>
+                'Final settlement must take place after the leaving month is closed.']);
+        }
+
+        if (DB::table('monthly_periods')->where('period_month', $exitMonth.'-01')
+            ->value('status') !== 'closed') {
+            throw ValidationException::withMessages(['settlement_date' =>
+                'Close the leaving month before final settlement.']);
+        }
+
+        $period = DB::table('monthly_periods')->where('period_month', $month.'-01')
+            ->first(['id', 'status']);
+        if ($period && $period->status !== 'open') {
+            throw ValidationException::withMessages(['settlement_date' =>
+                'The selected settlement month is already closed.']);
+        }
+
+        // Detect later-dated movements in the selected month; no cash settlement
+        // may be based on a snapshot that excludes later postings.
+        $future = DB::table('account_ledger_entries')
+            ->where('member_id', $member->id)
+            ->whereIn('account_type', ['meal', 'house'])
+            ->where('entry_date', '>', $date)
+            ->where('entry_date', '<', CarbonImmutable::parse($month.'-01')->addMonth()->toDateString())
+            ->exists();
+        if ($future) {
+            throw ValidationException::withMessages(['settlement_date' =>
+                'Member ledger has later-dated entries. Select a date after those entries.']);
+        }
+
+        $projection = app(AccountingController::class)->projectionForMonth($month);
+        if ($projection['missing_openings'] || $projection['unallocated_cents'] > 0) {
+            throw ValidationException::withMessages(['settlement_date' =>
+                'Resolve unverified openings and unallocated meal expenses before settlement.']);
+        }
+
+        $mealRow = $projection['members'][(int) $member->id] ?? null;
+        if (! $mealRow) {
+            throw ValidationException::withMessages(['settlement_date' =>
+                'No verified meal-account position exists for this member.']);
+        }
+
+        $house = app(HouseController::class)
+            ->balanceForMonth((int) $member->id, $month);
+
+        $meal = \App\Helpers\MessHelper::signedMoneyToCents($mealRow['closing']);
+        $due = \App\Helpers\MessHelper::signedMoneyToCents($house['closing']);
+        $offset = 0;
+
+        if ($meal > 0 && $due > 0) {
+            $offset = min($meal, $due);
+        } elseif ($meal < 0 && $due < 0) {
+            $offset = -min(abs($meal), abs($due));
+        }
+
+        $mealRest = $meal - $offset;
+        $houseRest = $due - $offset;
+        $cashNet = $mealRest - $houseRest;
+
+        return [
+            'meal_balance_before' => \App\Helpers\MessHelper::centsToMoney($meal),
+            'house_due_before' => \App\Helpers\MessHelper::centsToMoney($due),
+            'offset_signed' => \App\Helpers\MessHelper::centsToMoney($offset),
+            'cash_direction' => $cashNet > 0 ? 'refund_to_member'
+                : ($cashNet < 0 ? 'received_from_member' : 'none'),
+            'cash_amount' => \App\Helpers\MessHelper::centsToMoney(abs($cashNet)),
+        ];
+    }
+
+    private function openSettlementPeriod(string $date): object
+    {
+        $month = substr($date, 0, 7).'-01';
+        DB::table('monthly_periods')->insertOrIgnore([
+            'period_month' => $month,
+            'status' => 'open',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $period = DB::table('monthly_periods')
+            ->where('period_month', $month)->lockForUpdate()->first();
+
+        abort_unless($period && $period->status === 'open', 403,
+            'Settlement month is closed.');
+
+        if (DB::table('monthly_periods')->where('period_month', '>', $month)
+            ->where('status', 'closed')->exists()) {
+            throw ValidationException::withMessages(['settlement_date' =>
+                'Later closed months prevent retroactive settlement. Reopen affected months first.']);
+        }
+
+        return $period;
+    }
+
+    private function lockSettlementAdmin(int $actorId): void
+    {
+        $admin = DB::table('users')->where('id', $actorId)->lockForUpdate()
+            ->first(['role', 'status']);
+        abort_unless($admin && $admin->role === 'admin' && $admin->status === 'active', 403);
+    }
+
+    private function settlementLedger(
+        int $periodId,
+        object $settlement,
+        int $actorId,
+        string $account,
+        int $signedCents,
+        string $kind,
+        string $suffix
+    ): void {
+        DB::table('account_ledger_entries')->insert([
+            'period_id' => $periodId,
+            'entry_date' => $settlement->settlement_date,
+            'account_type' => $account,
+            'member_id' => $settlement->member_id,
+            'entry_kind' => $kind,
+            'amount' => \App\Helpers\MessHelper::centsToMoney($signedCents),
+            'source_type' => 'member_exit_settlement',
+            'source_id' => $settlement->id,
+            'posting_key' => 'exit:'.$settlement->id.':'.$suffix,
+            'remarks' => 'Final member exit settlement',
+            'created_by' => $actorId,
+            'created_at' => now(),
+        ]);
+    }
+
+    private function settlementAudit(
+        Request $request,
+        int $actor,
+        int $periodId,
+        string $action,
+        int $id,
+        ?array $before,
+        array $after
+    ): void {
+        DB::table('audit_logs')->insert([
+            'actor_id' => $actor,
+            'period_id' => $periodId,
+            'action' => $action,
+            'entity_type' => 'member_exit_settlements',
+            'entity_id' => $id,
+            'old_data' => $before === null ? null : json_encode($before, JSON_THROW_ON_ERROR),
+            'new_data' => json_encode($after, JSON_THROW_ON_ERROR),
+            'ip_address' => $request->ip(),
+            'created_at' => now(),
+        ]);
+    }
+
     private function validateWeight(string $weight): void
     {
         if (preg_match('/[1-9]/', $weight) !== 1) {
