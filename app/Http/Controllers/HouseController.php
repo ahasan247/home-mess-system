@@ -188,6 +188,19 @@ class HouseController extends Controller
             $previousItems = DB::table('house_bill_items')->where('house_bill_id', $billId)
                 ->orderBy('id')->lockForUpdate()->get()->keyBy('charge_type');
 
+            // Prior-month advances may already have been applied to this bill.
+            // Do not alter those claims without first reversing affected receipts.
+            if ($previousItems->isNotEmpty() && DB::table('house_payment_allocations')
+                ->whereIn('house_bill_item_id', $previousItems->pluck('id'))
+                ->whereNull('reversed_at')->exists()) {
+                foreach ($charges as $type => $amount) {
+                    if ((string) ($previousItems->get($type)?->amount ?? '0.00') !== $amount) {
+                        throw ValidationException::withMessages(['charges' =>
+                            'A posted payment/advance is allocated to this bill. Changes are blocked to preserve FIFO history.']);
+                    }
+                }
+            }
+
             foreach ($charges as $type => $amount) {
                 $previous = $previousItems->get($type);
                 if (! $previous) {
@@ -222,8 +235,13 @@ class HouseController extends Controller
             DB::table('house_bills')->where('id', $billId)
                 ->update(['status' => 'posted', 'posted_by' => $actorId, 'posted_at' => now(), 'updated_at' => now()]);
 
+            // Previous unapplied cash can now be assigned to the newly posted bill.
+            // Only the Development Fee portion becomes an actual Fund receipt.
+            $advanceAllocated = $this->applyPriorAdvances($period, $member, $month.'-01', $actorId);
+
             $this->audit($request, $actorId, $period->id, 'house.bill.posted',
-                'house_bills', $billId, $previousItems->map->amount->all(), $charges);
+                'house_bills', $billId, $previousItems->map->amount->all(),
+                ['charges' => $charges, 'prior_advance_allocated' => $advanceAllocated]);
         }, 3);
 
         return redirect()->route('house.show', ['member' => $member, 'month' => $month])
@@ -892,6 +910,93 @@ class HouseController extends Controller
         ]);
     }
 
+
+    /**
+     * Allocate previously unassigned House cash to posted claims in fee-first FIFO.
+     * Cash itself was already posted in its original receipt month. Allocation to a
+     * later Development Fee creates the Fund receipt in the CURRENT bill month.
+     */
+    private function applyPriorAdvances(object $period, int $member, string $monthDate, int $actor): string
+    {
+        $payments = DB::table('house_payments')
+            ->where('member_id', $member)->where('status', 'posted')
+            ->where('payment_date', '<', $monthDate)
+            ->orderBy('payment_date')->orderBy('id')->get(['id', 'amount']);
+
+        if ($payments->isEmpty()) {
+            return '0.00';
+        }
+
+        $items = DB::table('house_bill_items as i')
+            ->leftJoin('house_bills as b', 'b.id', '=', 'i.house_bill_id')
+            ->where('i.member_id', $member)
+            ->where('i.charge_month', '<=', $monthDate)
+            ->where(function ($q): void {
+                $q->where('i.is_opening_component', 1)->orWhere('b.status', 'posted');
+            })
+            ->orderByRaw("CASE WHEN i.charge_type = 'development_fee' THEN 0 ELSE 1 END")
+            ->orderBy('i.charge_month')->orderBy('i.id')
+            ->get(['i.id', 'i.amount', 'i.charge_type']);
+
+        if ($items->isEmpty()) {
+            return '0.00';
+        }
+
+        $allocations = DB::table('house_payment_allocations')
+            ->whereNull('reversed_at')
+            ->where(function ($query) use ($payments, $items): void {
+                $query->whereIn('house_payment_id', $payments->pluck('id'))
+                    ->orWhereIn('house_bill_item_id', $items->pluck('id'));
+            })
+            ->get(['house_payment_id', 'house_bill_item_id', 'amount']);
+
+        $usedByPayment = [];
+        $usedByItem = [];
+        foreach ($allocations as $allocation) {
+            $cents = MessHelper::moneyToCents((string) $allocation->amount);
+            $usedByPayment[$allocation->house_payment_id] =
+                ($usedByPayment[$allocation->house_payment_id] ?? 0) + $cents;
+            $usedByItem[$allocation->house_bill_item_id] =
+                ($usedByItem[$allocation->house_bill_item_id] ?? 0) + $cents;
+        }
+
+        $feeTotal = 0;
+        foreach ($payments as $payment) {
+            $remaining = MessHelper::moneyToCents((string) $payment->amount)
+                - ($usedByPayment[$payment->id] ?? 0);
+            if ($remaining <= 0) continue;
+
+            foreach ($items as $item) {
+                if ($remaining <= 0) break;
+                $due = MessHelper::moneyToCents((string) $item->amount)
+                    - ($usedByItem[$item->id] ?? 0);
+                if ($due <= 0) continue;
+
+                $take = min($remaining, $due);
+                DB::table('house_payment_allocations')->insert([
+                    'house_payment_id' => $payment->id,
+                    'house_bill_item_id' => $item->id,
+                    'amount' => MessHelper::centsToMoney($take),
+                    'allocation_key' => "house:payment:{$payment->id}:item:{$item->id}",
+                    'allocated_by' => $actor, 'allocated_at' => now(),
+                ]);
+                $usedByPayment[$payment->id] = ($usedByPayment[$payment->id] ?? 0) + $take;
+                $usedByItem[$item->id] = ($usedByItem[$item->id] ?? 0) + $take;
+                $remaining -= $take;
+
+                if ($item->charge_type === 'development_fee') {
+                    $feeTotal += $take;
+                    $this->ledger((int) $period->id, $monthDate, 'development_fund',
+                        null, 'development_fee_collection', MessHelper::centsToMoney($take),
+                        'house_payment', (int) $payment->id,
+                        "house:advance:payment:{$payment->id}:item:{$item->id}:development", $actor);
+                }
+            }
+        }
+
+        return MessHelper::centsToMoney($feeTotal);
+    }
+
     private function reverseActive(string $type, int $sourceId, int $actorId, ?int $expected): void
     {
         $entries = DB::table('account_ledger_entries as l')
@@ -910,7 +1015,7 @@ class HouseController extends Controller
             $house = $entries->where('account_type', 'house')->where('entry_kind', 'house_payment');
             $development = $entries->where('account_type', 'development_fund')
                 ->where('entry_kind', 'development_fee_collection');
-            if ($house->count() !== 1 || $development->count() > 1 || $entries->count() !== 1 + $development->count()) {
+            if ($house->count() !== 1 || $entries->count() !== 1 + $development->count()) {
                 throw ValidationException::withMessages(['reason' => 'House receipt ledger mismatch.']);
             }
         }
