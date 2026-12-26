@@ -86,6 +86,21 @@ class MealController extends Controller
             $monthlyStats = $query->get()->keyBy('member_id');
         }
 
+        // Preserve monthly visibility for participants who left before selected day.
+        if ($readOnly) {
+            $monthlyMembers = $members;
+        } else {
+            $monthlyMembers = DB::table('users')
+                ->whereIn('id', array_unique(array_merge(
+                    $members->pluck('id')->all(),
+                    $monthlyStats->keys()->all()
+                )))
+                ->select('id', 'name', 'username', 'role')
+                ->orderBy('name')
+                ->orderBy('id')
+                ->get();
+        }
+
         $prevDate = CarbonImmutable::parse($date, 'Asia/Dhaka')->subDay()->toDateString();
         $nextDate = CarbonImmutable::parse($date, 'Asia/Dhaka')->addDay()->toDateString();
 
@@ -99,6 +114,7 @@ class MealController extends Controller
             'members' => $members,
             'menus' => $menus,
             'monthlyStats' => $monthlyStats,
+            'monthlyMembers' => $monthlyMembers,
             'prevDate' => $prevDate >= self::START_DATE ? $prevDate : null,
             'nextDate' => $nextDate,
         ]);
