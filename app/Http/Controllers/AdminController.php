@@ -361,9 +361,19 @@ class AdminController extends Controller
                 if ($closed !== 'closed') {
                     $notice = 'Close the leaving month before preparing a final settlement.';
                 } else {
-                    $snapshot = $this->departureSnapshot($user, $date);
+                    try {
+                        $snapshot = $this->departureSnapshot($user, $date);
+                    } catch (ValidationException $e) {
+                        $notice = implode(' ', array_merge(...array_values($e->errors())));
+                    }
                 }
             }
+        }
+
+        if (! $confirmed && $user->status !== 'inactive') {
+            $notice = 'Deactivate the member and record the leaving date first.';
+        } elseif (! $confirmed && ! $user->left_on) {
+            $notice = 'Set the member leaving date before settlement.';
         }
 
         return view('settlements.form', compact(

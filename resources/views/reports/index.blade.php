@@ -19,14 +19,16 @@
                     <select id="report-type" name="type">
                         @foreach([
                             'meal'=>'Monthly Meal Settlement',
+                            'attendance'=>'Daily Meal Attendance',
                             'bazar'=>'Bazar Register',
                             'deposits'=>'Member Deposits',
+                            'bazar_fund'=>'Common Bazar Fund Movement',
                             'house'=>'Private House Statement',
                             'development'=>'Development Fund Ledger',
                             'audit'=>'Admin Audit & Closure Log',
                         ] as $key=>$name)
                             @if(($key !== 'audit' || ($actor->role === 'admin' && $actor->status === 'active'))
-                                && ($key !== 'development' || $actor->status === 'active'))
+                                && (!in_array($key, ['development','bazar_fund'], true) || $actor->status === 'active'))
                                 <option value="{{ $key }}" @selected($type === $key)>{{ $name }}</option>
                             @endif
                         @endforeach
