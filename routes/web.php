@@ -14,6 +14,10 @@ Route::post('/login', [AuthController::class, 'login'])
 Route::middleware('mess.auth')->group(function (): void {
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
     Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
+    Route::post('/manager/claim', [DashboardController::class, 'claimManager'])
+        ->middleware('mess.active')->name('manager.claim');
+    Route::post('/manager/handover', [DashboardController::class, 'handoverManager'])
+        ->middleware('mess.admin')->name('manager.handover');
 });
 
 Route::middleware(['mess.auth', 'mess.admin'])->prefix('admin')->name('admin.')->group(function (): void {

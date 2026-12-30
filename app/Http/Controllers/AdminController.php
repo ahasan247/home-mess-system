@@ -60,6 +60,7 @@ class AdminController extends Controller
 
         try {
             DB::transaction(function () use ($request, $data, $name, $username, $actorId): void {
+                $this->lockAdmin($actorId);
                 $record = [
                     'name' => $name,
                     'username' => $username,
@@ -125,6 +126,7 @@ class AdminController extends Controller
         $actorId = (int) $request->attributes->get('mess_user')->id;
         try {
             DB::transaction(function () use ($request, $member, $data, $name, $username, $actorId): void {
+                $this->lockAdmin($actorId);
                 $old = DB::table('users')
                     ->where('id', $member)
                     ->where('role', 'member')
@@ -235,6 +237,7 @@ class AdminController extends Controller
 
         try {
             DB::transaction(function () use ($request, $data, $name, $actorId): void {
+                $this->lockAdmin($actorId);
                 $id = DB::table('menu_items')->insertGetId([
                     'code' => $data['code'],
                     'name' => $name,
@@ -283,6 +286,7 @@ class AdminController extends Controller
 
         try {
             DB::transaction(function () use ($request, $menu, $data, $name, $actorId): void {
+                $this->lockAdmin($actorId);
                 $old = DB::table('menu_items')->where('id', $menu)->lockForUpdate()->first();
                 abort_unless($old, 404);
 
@@ -391,7 +395,7 @@ class AdminController extends Controller
         $actorId = (int) $request->attributes->get('mess_user')->id;
 
         DB::transaction(function () use ($request, $member, $data, $actorId): void {
-            $this->lockSettlementAdmin($actorId);
+            $this->lockAdmin($actorId);
 
             $user = DB::table('users')->where('id', $member)
                 ->where('role', 'member')->lockForUpdate()->first();
@@ -456,7 +460,7 @@ class AdminController extends Controller
         $actorId = (int) $request->attributes->get('mess_user')->id;
 
         $memberId = DB::transaction(function () use ($request, $settlement, $data, $actorId): int {
-            $this->lockSettlementAdmin($actorId);
+            $this->lockAdmin($actorId);
 
             $settlementRow = DB::table('member_exit_settlements')
                 ->where('id', $settlement)->first();
@@ -658,7 +662,7 @@ class AdminController extends Controller
         return $period;
     }
 
-    private function lockSettlementAdmin(int $actorId): void
+    private function lockAdmin(int $actorId): void
     {
         $admin = DB::table('users')->where('id', $actorId)->lockForUpdate()
             ->first(['role', 'status']);

@@ -378,3 +378,99 @@ html,body{max-width:100%;overflow-x:clip}
 .hm-link-icon svg{width:20px;height:20px;display:block}
 .hm-bottom-nav a>svg{width:22px;height:22px;display:block;flex:none}
 .hm-icon-sprite{position:absolute;width:0;height:0;overflow:hidden;pointer-events:none}
+
+
+/* Dashboard: personal finance summary and manager actions. */
+.hm-dashboard-heading{align-items:center;margin-bottom:20px;gap:10px}
+.hm-dashboard-heading h1{margin:0 0 5px}
+.hm-dashboard-period{margin:0;color:var(--muted);font-size:.85rem;font-weight:550}
+.hm-dashboard-heading .status-pill{flex:none}
+.hm-finance-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;align-items:stretch;margin-bottom:16px}
+.hm-finance-card{min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:7px;padding:18px;border:1px solid var(--line);border-radius:18px;background:#fff;color:var(--ink);text-decoration:none;box-shadow:0 4px 16px rgba(20,58,68,.035)}
+.hm-finance-card:hover{border-color:#9bcfc6}
+.hm-finance-card:focus-visible{outline:3px solid #7ccbbf;outline-offset:3px}
+.hm-meal-balance{background:linear-gradient(120deg,#0b655e,#0c8276);color:#fff;border-color:transparent}
+.hm-meal-balance:hover{border-color:#0b655e}
+.hm-finance-top{display:flex;align-items:center;gap:9px;width:100%;min-width:0}
+.hm-finance-icon,.hm-manager-icon{display:grid;place-items:center;width:38px;height:38px;border-radius:11px;background:#e5f4f0;color:var(--brand);flex:none}
+.hm-finance-icon svg,.hm-manager-icon svg,.hm-dashboard-workspace .module-icon svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.hm-meal-balance .hm-finance-icon{color:#fff;background:rgba(255,255,255,.17)}
+.hm-rate-icon{background:#eef2ff;color:#4b55a6}
+.hm-house-icon{background:#fff1df;color:#a45e16}
+.hm-finance-label{font-size:.83rem;font-weight:750;line-height:1.2}
+.hm-finance-arrow{font-size:1.35rem;line-height:1;margin-left:auto;color:#8da4aa}
+.hm-meal-balance .hm-finance-arrow{color:#c0eee7}
+.hm-finance-value{font-size:clamp(1.45rem,2.45vw,2.08rem);font-weight:820;letter-spacing:-.05em;line-height:1.15;font-variant-numeric:tabular-nums;overflow-wrap:anywhere;margin-top:5px;max-width:100%}
+.hm-finance-note{font-size:.75rem;color:var(--muted);line-height:1.35}
+.hm-meal-balance .hm-finance-note,.hm-meal-balance .hm-finance-breakdown{color:#d1f3ef}
+.hm-provisional{font-weight:700}
+.hm-finance-breakdown{display:flex;justify-content:space-between;gap:10px;width:100%;border-top:1px solid var(--line);padding-top:10px;margin-top:auto;font-size:.72rem;color:var(--muted)}
+.hm-finance-breakdown span{min-width:0;overflow-wrap:anywhere}
+.hm-finance-breakdown span:last-child{text-align:right}
+.hm-finance-breakdown strong{display:block;color:var(--ink);font-weight:750;font-size:.82rem}
+.hm-meal-balance .hm-finance-breakdown{border-color:rgba(255,255,255,.18);margin-top:7px}
+.hm-meal-balance .hm-finance-breakdown strong{color:#fff}
+.hm-finance-footer{display:flex;justify-content:space-between;gap:5px;width:100%;font-size:.72rem;color:var(--muted);margin-top:auto;padding-top:7px;overflow-wrap:anywhere}
+.hm-finance-footer strong{color:var(--ink);text-align:right}
+.hm-bill-status{display:inline-block;align-self:flex-start;border-radius:999px;padding:4px 8px;font-weight:750;font-size:.7rem;line-height:1.2}
+.hm-bill-status.good{background:#def6e8;color:#14724b}
+.hm-bill-status.warn{background:#fff1d3;color:#8b580b}
+.hm-bill-status.bad{background:#fde8e8;color:#a92a2a}
+.hm-bill-status.neutral{background:#edf2f4;color:#526875}
+.hm-house-breakdown{margin-top:3px}
+.hm-manager-card{background:#fff;padding:16px 18px;border:1px solid var(--line);border-radius:16px;display:flex;justify-content:space-between;align-items:center;gap:16px;margin-bottom:18px}
+.hm-manager-info{display:flex;align-items:center;gap:12px;min-width:0}
+.hm-manager-info h2{font-size:1.08rem;line-height:1.2;margin:3px 0 0;overflow-wrap:anywhere}
+.hm-manager-info .hm-finance-label{color:var(--muted);font-size:.75rem}
+.hm-manager-action,.hm-manager-handover{flex:none}
+.hm-manager-action{display:flex;flex-direction:column;align-items:flex-end;gap:4px}
+.hm-manager-action small{font-size:.7rem;color:var(--muted)}
+.hm-manager-action button:disabled{background:#edf2f4;border-color:#e1e8ea;color:#657885;cursor:not-allowed;opacity:1}
+.hm-manager-handover summary{list-style:none;text-align:center;display:block}
+.hm-manager-handover summary::-webkit-details-marker{display:none}
+.hm-manager-handover[open]{flex:1;max-width:330px}
+.hm-manager-confirm{margin-top:12px}
+.hm-manager-confirm p{font-size:.83rem;color:var(--muted);margin:0 0 10px}
+.hm-manager-confirm .btn{width:100%}
+.hm-dashboard-workspace h2{margin-bottom:0}
+.hm-dashboard-workspace .module-grid{margin-top:14px}
+.hm-dashboard-workspace .module-tile{gap:8px}
+.hm-dashboard-workspace .module-icon{height:25px;display:flex;align-items:center}
+.hm-dashboard-workspace .module-icon svg{width:23px;height:23px}
+@media(max-width:700px){
+  .hm-dashboard-heading{margin-bottom:14px}
+  .hm-dashboard-heading h1{font-size:1.45rem;overflow-wrap:anywhere}
+  .hm-dashboard-period{font-size:.76rem}
+  .hm-finance-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:12px}
+  .hm-meal-balance{grid-column:1/-1}
+  .hm-finance-card{padding:13px;gap:6px;border-radius:15px}
+  .hm-finance-top{gap:6px}
+  .hm-finance-icon{width:30px;height:30px;border-radius:9px}
+  .hm-finance-icon svg{width:18px;height:18px}
+  .hm-finance-label{font-size:.75rem}
+  .hm-finance-arrow{font-size:1.15rem}
+  .hm-finance-value{font-size:1.5rem}
+  .hm-meal-balance .hm-finance-value{font-size:2rem}
+  .hm-finance-breakdown{gap:6px;padding-top:8px}
+  .hm-house-breakdown{flex-direction:column;gap:3px}
+  .hm-house-breakdown span{display:flex;justify-content:space-between;gap:4px}
+  .hm-house-breakdown span:last-child{text-align:left}
+  .hm-finance-footer{font-size:.7rem}
+  .hm-manager-card{padding:13px;flex-wrap:wrap;gap:12px;margin-bottom:12px}
+  .hm-manager-info{gap:8px;flex:1;min-width:110px}
+  .hm-manager-icon{width:34px;height:34px}
+  .hm-manager-info h2{font-size:.91rem}
+  .hm-manager-action .btn,.hm-manager-handover .btn{font-size:.8rem;padding:9px 12px;min-height:44px}
+  .hm-manager-handover[open]{flex-basis:100%;max-width:none}
+  .hm-dashboard-workspace .module-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+  .hm-dashboard-workspace .module-tile{padding:10px 7px;align-items:center;text-align:center;gap:5px}
+  .hm-dashboard-workspace .module-tile strong{font-size:.73rem;line-height:1.25}
+}
+@media(max-width:350px){
+  .hm-finance-grid{grid-template-columns:1fr}
+  .hm-meal-balance{grid-column:auto}
+  .hm-house-breakdown{flex-direction:row}
+  .hm-house-breakdown span{display:block}
+  .hm-manager-action,.hm-manager-handover{flex:1 0 100%;align-items:stretch}
+  .hm-manager-action small{text-align:center}
+}

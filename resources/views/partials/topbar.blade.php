@@ -74,7 +74,7 @@
         @if($navUser)
             <div class="hm-nav-account">
                 <span class="hm-account-avatar" aria-hidden="true">{{ strtoupper(substr($navUser->name, 0, 1)) }}</span>
-                <span class="hm-account-meta"><strong>{{ $navUser->name }}</strong><small>{{ ucfirst($navUser->role) }}</small></span>
+                <span class="hm-account-meta"><strong>{{ $navUser->name }}</strong><small>{{ $navAdmin ? 'Manager' : 'Member' }}</small></span>
             </div>
         @endif
         <form method="POST" action="{{ route('logout') }}">
