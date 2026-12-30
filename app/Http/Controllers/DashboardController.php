@@ -67,6 +67,10 @@ class DashboardController extends Controller
                 'billStatus' => $billStatus,
                 'periodStatus' => $projection['period_status'],
                 'manager' => $manager,
+                'managerCandidates' => $manager && (int) $manager->id === $memberId
+                    ? DB::table('users')->where('status', 'active')->where('id', '!=', $memberId)
+                        ->orderBy('name')->orderBy('id')->get(['id', 'name'])
+                    : collect(),
             ];
         });
 
@@ -82,26 +86,14 @@ class DashboardController extends Controller
         $actorId = (int) $request->attributes->get('mess_user')->id;
 
         DB::transaction(function () use ($request, $actorId): void {
-            // Serialize role claims and handovers, including a vacant manager slot.
-            // Auth middleware reloads the role from the DB on every request.
+            // Both entry points lock users in the same order. A concurrent
+            // claim waits for the previous transfer to finish.
             $users = DB::table('users')->orderBy('id')->lockForUpdate()
                 ->get(['id', 'role', 'status'])->keyBy('id');
             $actor = $users->get($actorId);
             abort_unless($actor && $actor->status === 'active', 403);
-            if ($actor->role === 'admin') {
-                return;
-            }
 
-            if ($users->contains(fn ($user): bool => $user->role === 'admin' && $user->status === 'active')) {
-                throw ValidationException::withMessages([
-                    'manager' => 'The current manager must hand over the responsibility first.',
-                ]);
-            }
-
-            DB::table('users')->where('id', $actorId)->update([
-                'role' => 'admin', 'updated_at' => now(),
-            ]);
-            $this->auditManager($request, $actorId, 'manager.claimed', 'member', 'admin');
+            $this->transferManager($request, $users, $actorId, $actorId, 'manager.claimed');
         }, 3);
 
         return redirect()->route('dashboard')->with('status', 'You are now the manager.');
@@ -109,32 +101,85 @@ class DashboardController extends Controller
 
     public function handoverManager(Request $request): RedirectResponse
     {
+        $data = $request->validate([
+            'member_id' => ['required', 'integer', 'min:1'],
+        ]);
         $actorId = (int) $request->attributes->get('mess_user')->id;
+        $targetId = (int) $data['member_id'];
 
-        DB::transaction(function () use ($request, $actorId): void {
+        DB::transaction(function () use ($request, $actorId, $targetId): void {
             $users = DB::table('users')->orderBy('id')->lockForUpdate()
                 ->get(['id', 'role', 'status'])->keyBy('id');
             $actor = $users->get($actorId);
+
+            // Recheck permissions after locking: a request that was authorized
+            // by middleware may have lost its manager role in the meantime.
             abort_unless($actor && $actor->role === 'admin' && $actor->status === 'active', 403);
 
-            DB::table('users')->where('id', $actorId)->update([
-                'role' => 'member', 'updated_at' => now(),
-            ]);
-            $this->auditManager($request, $actorId, 'manager.handed_over', 'admin', 'member');
+            $target = $users->get($targetId);
+            if ($targetId === $actorId || ! $target || $target->status !== 'active') {
+                throw ValidationException::withMessages([
+                    'member_id' => 'Select another active member to hand over to.',
+                ]);
+            }
+
+            $this->transferManager($request, $users, $actorId, $targetId, 'manager.handed_over');
         }, 3);
 
-        return redirect()->route('dashboard')->with('status', 'Manager responsibility released.');
+        return redirect()->route('dashboard')->with('status', 'Manager responsibility handed over successfully.');
     }
 
-    private function auditManager(Request $request, int $actorId, string $action, string $oldRole, string $newRole): void
-    {
+    /**
+     * Called only inside the users-locking transactions above.
+     * The designated member is the sole admin when the transaction commits.
+     */
+    private function transferManager(
+        Request $request,
+        \Illuminate\Support\Collection $users,
+        int $actorId,
+        int $targetId,
+        string $action
+    ): void {
+        $target = $users->get($targetId);
+        abort_unless($target && $target->status === 'active', 403);
+
+        // Demote any existing admin except the designated successor. Also
+        // normalize legacy duplicate/inactive admin roles if any exist.
+        $previousManagers = $users->filter(fn ($user): bool =>
+            $user->role === 'admin' && (int) $user->id !== $targetId
+        );
+
+        foreach ($previousManagers as $previous) {
+            DB::table('users')->where('id', $previous->id)->update([
+                'role' => 'member', 'updated_at' => now(),
+            ]);
+            $this->auditManager($request, $actorId, (int) $previous->id, $action, 'admin', 'member', $targetId);
+        }
+
+        if ($target->role !== 'admin') {
+            DB::table('users')->where('id', $targetId)->update([
+                'role' => 'admin', 'updated_at' => now(),
+            ]);
+            $this->auditManager($request, $actorId, $targetId, $action, 'member', 'admin', $targetId);
+        }
+    }
+
+    private function auditManager(
+        Request $request,
+        int $actorId,
+        int $affectedId,
+        string $action,
+        string $oldRole,
+        string $newRole,
+        int $managerId
+    ): void {
         DB::table('audit_logs')->insert([
             'actor_id' => $actorId,
             'action' => $action,
             'entity_type' => 'users',
-            'entity_id' => $actorId,
+            'entity_id' => $affectedId,
             'old_data' => json_encode(['role' => $oldRole], JSON_THROW_ON_ERROR),
-            'new_data' => json_encode(['role' => $newRole], JSON_THROW_ON_ERROR),
+            'new_data' => json_encode(['role' => $newRole, 'manager_id' => $managerId], JSON_THROW_ON_ERROR),
             'ip_address' => $request->ip(),
             'created_at' => now(),
         ]);

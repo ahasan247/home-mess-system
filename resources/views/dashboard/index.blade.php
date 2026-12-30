@@ -92,19 +92,28 @@
                 </div>
             </div>
             @if($isManager)
-                <details class="hm-manager-handover">
+                <details class="hm-manager-handover" @if($errors->has('member_id')) open @endif>
                     <summary class="btn btn-outline">Handover</summary>
-                    <form method="POST" action="{{ route('manager.handover') }}" class="hm-manager-confirm">
-                        @csrf
-                        <p>Release your manager access so another member can take over?</p>
-                        <button class="btn btn-primary" type="submit">Confirm Handover</button>
-                    </form>
+                    @if($managerCandidates->isNotEmpty())
+                        <form method="POST" action="{{ route('manager.handover') }}" class="hm-manager-confirm">
+                            @csrf
+                            <label for="manager-member">Handover to</label>
+                            <select name="member_id" id="manager-member" required>
+                                <option value="">Select a member</option>
+                                @foreach($managerCandidates as $candidate)
+                                    <option value="{{ $candidate->id }}" @selected((string) old('member_id') === (string) $candidate->id)>{{ $candidate->name }}</option>
+                                @endforeach
+                            </select>
+                            <button class="btn btn-primary" type="submit">Confirm Handover</button>
+                        </form>
+                    @else
+                        <p class="hm-manager-empty">No other active member.</p>
+                    @endif
                 </details>
             @elseif($user->status === 'active')
                 <form method="POST" action="{{ route('manager.claim') }}" class="hm-manager-action">
                     @csrf
-                    <button type="submit" class="btn btn-primary" @disabled($manager)>BE The Manager</button>
-                    @if($manager)<small>Available after handover</small>@endif
+                    <button type="submit" class="btn btn-primary">BE The Manager</button>
                 </form>
             @endif
         </section>
