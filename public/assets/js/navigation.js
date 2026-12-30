@@ -7,7 +7,7 @@
     var backdrop = document.querySelector('[data-nav-backdrop]');
     if (!sidebar || !openButton || !closeButton || !backdrop) return;
 
-    var mq = window.matchMedia('(max-width: 900px)');
+    var mq = window.matchMedia('(max-width: 1024px)');
     var opened = false;
 
     function setOpen(value, restoreFocus) {

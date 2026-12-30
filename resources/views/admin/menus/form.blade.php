@@ -8,7 +8,6 @@
     <section class="admin-container">
         <div class="admin-heading">
             <div>
-                <p class="eyebrow">MENU CATALOG</p>
                 <h1>Edit {{ $menu->name }}</h1>
                 <p class="muted">Changes apply to future menu selections. Historical session weights stay unchanged.</p>
             </div>

@@ -144,7 +144,7 @@
                                                 <div class="meal-person">
                                                     <strong>{{ $member->name }}</strong>
                                                     <small>
-                                                        {{ $member->role === 'admin' ? 'Admin' : 'Member' }}
+                                                        {{ $member->role === 'admin' ? 'Manager' : 'Member' }}
                                                         · Month: {{ (rtrim(rtrim((string)($monthly->total_units ?? '0.000000'), '0'), '.') ?: '0') }} units
                                                     </small>
                                                 </div>

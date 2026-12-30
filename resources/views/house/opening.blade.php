@@ -4,7 +4,7 @@
 <main class="dashboard-shell">@include('partials.topbar')
 <section class="admin-container">
     <div class="admin-heading">
-        <div><p class="eyebrow">JANUARY 2027 CUTOVER</p><h1>Opening House Due</h1>
+        <div><h1>Opening House Due</h1>
         <p class="muted">{{ $user->name }} · Carry actual 31 Dec 2026 balances without creating new charges.</p></div>
         <a href="{{ route('house.show',['member'=>$user->id,'month'=>'2027-01']) }}" class="btn btn-outline">Back</a>
     </div>

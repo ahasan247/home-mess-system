@@ -4,7 +4,7 @@
 <main class="dashboard-shell">@include('partials.topbar')
 <section class="admin-container">
     <div class="admin-heading">
-        <div><p class="eyebrow">ADMIN — HOUSE BILLING</p><h1>Default Charges</h1>
+        <div><h1>Default Charges</h1>
         <p class="muted">{{ $user->name }} · These values prefill newly generated monthly bills.</p></div>
         <a href="{{ route('house.show',$user->id) }}" class="btn btn-outline">Back</a>
     </div>

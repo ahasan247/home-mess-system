@@ -4,8 +4,8 @@
 <main class="dashboard-shell">@include('partials.topbar')
 <section class="admin-container">
     <div class="admin-heading">
-        <div><p class="eyebrow">ACCOUNTING RECORDS</p><h1>Reports & Exports</h1>
-            <p class="muted">The PDF and Excel downloads use exactly the same role-filtered data as this screen.</p>
+        <div><h1>Reports & Exports</h1>
+
         </div>
     </div>
     @if($errors->any())<div class="notice error">
@@ -66,13 +66,13 @@
             <a class="btn btn-primary" href="{{ route('reports.export',array_merge(['format'=>'xlsx'],request()->only(['type','month','member']))) }}">Download Excel (.xlsx)</a>
         </div>
         <div class="admin-list-wrap">
-            <table class="admin-list report-table">
-                <thead><tr>@foreach($headers as $heading)<th>{{ $heading }}</th>@endforeach</tr></thead>
-                <tbody>
+            <table class="admin-list report-table hm-record-table" role="table">
+                <thead role="rowgroup"><tr role="row">@foreach($headers as $heading)<th scope="col" role="columnheader">{{ $heading }}</th>@endforeach</tr></thead>
+                <tbody role="rowgroup">
                     @forelse($displayRows as $row)
-                        <tr>@foreach($row as $value)<td>{{ $value }}</td>@endforeach</tr>
+                        <tr role="row">@foreach($row as $value)<td role="cell" data-label="{{ $headers[$loop->index] ?? '' }}" class="{{ $loop->first ? 'hm-cell-primary' : '' }}">{{ $value }}</td>@endforeach</tr>
                     @empty
-                        <tr><td colspan="{{ count($headers) }}" class="empty-state">No matching records for this month.</td></tr>
+                        <tr role="row"><td role="cell" colspan="{{ count($headers) }}" class="empty-state">No matching records for this month.</td></tr>
                     @endforelse
                 </tbody>
             </table>

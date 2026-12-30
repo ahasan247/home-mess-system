@@ -4,8 +4,7 @@
 <main class="dashboard-shell">@include('partials.topbar')
 <section class="admin-container">
     <div class="admin-heading">
-        <div><p class="eyebrow">ADMIN — MONTH END CONTROL</p>
-            <h1>Month Closing & Reopening</h1>
+        <div><h1>Month Closing & Reopening</h1>
             <p class="muted">Validate the entire month before committing an immutable financial snapshot.</p></div>
         <span class="badge-soft {{ $period && $period->status === 'closed' ? 'inactive' : 'active' }}">{{ $period ? ucfirst($period->status) : 'Not Started' }}</span>
     </div>

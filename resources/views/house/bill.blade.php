@@ -4,8 +4,7 @@
 <main class="dashboard-shell">@include('partials.topbar')
 <section class="admin-container">
     <div class="admin-heading">
-        <div><p class="eyebrow">ADMIN — MONTHLY HOUSE BILL</p>
-        <h1>{{ $bill ? 'Edit' : 'Generate' }} House Bill</h1>
+        <div><h1>{{ $bill ? 'Edit' : 'Generate' }} House Bill</h1>
         <p class="muted">{{ $user->name }} · {{ \Carbon\CarbonImmutable::parse($month.'-01')->format('F Y') }}</p></div>
         <a href="{{ route('house.show',['member'=>$user->id,'month'=>$month]) }}" class="btn btn-outline">Back</a>
     </div>

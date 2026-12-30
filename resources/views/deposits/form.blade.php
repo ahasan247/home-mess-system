@@ -8,9 +8,8 @@
     <section class="admin-container">
         <div class="admin-heading">
             <div>
-                <p class="eyebrow">ADMIN ONLY</p>
                 <h1>{{ $deposit ? 'Edit Deposit #'.$deposit->id : 'Manual Deposit' }}</h1>
-                <p class="muted">Record an advance or cash receipt with linked Member Credit.</p>
+
             </div>
             <a class="btn btn-outline" href="{{ route('deposits.index', ['month' => substr($date, 0, 7)]) }}">Back to Deposits</a>
         </div>

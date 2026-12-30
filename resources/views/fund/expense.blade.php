@@ -4,8 +4,7 @@
 <main class="dashboard-shell">@include('partials.topbar')
 <section class="admin-container">
     <div class="admin-heading">
-        <div><p class="eyebrow">ADMIN — DEVELOPMENT FUND</p>
-            <h1>{{ $record ? 'Edit Expense' : 'Record Fund Expense' }}</h1>
+        <div><h1>{{ $record ? 'Edit Expense' : 'Record Fund Expense' }}</h1>
             <p class="muted">Expenses reduce the single Development Fund and may make it negative.</p></div>
         <a class="btn btn-outline" href="{{ route('fund.index',['month'=>substr($date,0,7)]) }}">Back</a>
     </div>

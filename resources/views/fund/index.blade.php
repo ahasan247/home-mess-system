@@ -4,7 +4,7 @@
 <main class="dashboard-shell">@include('partials.topbar')
 <section class="admin-container">
     <div class="admin-heading">
-        <div><p class="eyebrow">SHARED DEVELOPMENT ACCOUNT</p><h1>Development Fund</h1>
+        <div><h1>Development Fund</h1>
         <p class="muted">Verified opening + collected Development Fees − actual Fund expenses.</p></div>
         @if($admin)<a class="btn btn-primary" href="{{ route('fund.expense.create',['month'=>$month]) }}">+ Fund Expense</a>@endif
     </div>
@@ -52,17 +52,17 @@
         <div class="account-section-head"><h2>{{ \Carbon\CarbonImmutable::parse($month.'-01')->format('F Y') }} — Fund Expenses</h2>
             <span class="badge-soft">Aggregate history</span></div>
         <div class="admin-list-wrap">
-            <table class="admin-list">
-                <thead><tr><th>Date</th><th>Purpose</th><th class="text-right">Amount</th><th>Status / Action</th></tr></thead>
-                <tbody>
+            <table class="admin-list hm-record-table" role="table">
+                <thead role="rowgroup"><tr role="row"><th role="columnheader" scope="col">Date</th><th role="columnheader" scope="col">Purpose</th><th role="columnheader" scope="col" class="text-right">Amount</th><th role="columnheader" scope="col">Status / Action</th></tr></thead>
+                <tbody role="rowgroup">
                     @forelse($expenses as $expense)
-                        <tr>
-                            <td>{{ $expense->expense_date }}</td>
-                            <td>{{ $expense->purpose }}
+                        <tr role="row">
+                            <td role="cell" data-label="Date" class="hm-cell-primary">{{ $expense->expense_date }}</td>
+                            <td role="cell" data-label="Purpose" class="hm-cell-wide">{{ $expense->purpose }}
                                 @if($expense->cancel_reason)<small class="account-sub">Cancelled: {{ $expense->cancel_reason }}</small>@endif
                             </td>
-                            <td class="text-right">{{ \App\Helpers\MessHelper::formatMoney((string)$expense->amount) }}</td>
-                            <td>
+                            <td role="cell" data-label="Amount" class="text-right">{{ \App\Helpers\MessHelper::formatMoney((string)$expense->amount) }}</td>
+                            <td role="cell" data-label="Status / Action" class="hm-cell-wide">
                                 <span class="badge-soft {{ $expense->status === 'active' ? 'active':'inactive' }}">{{ ucfirst($expense->status) }}</span>
                                 @if($admin && $expense->status === 'active')
                                     <div class="action-row fund-actions">
@@ -80,7 +80,7 @@
                                 @endif
                             </td>
                         </tr>
-                    @empty<tr><td colspan="4" class="empty-state">No Development Fund expenses for this month.</td></tr>@endforelse
+                    @empty<tr role="row"><td role="cell" colspan="4" class="empty-state">No Development Fund expenses for this month.</td></tr>@endforelse
                 </tbody>
             </table>
         </div>

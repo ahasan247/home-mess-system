@@ -135,6 +135,7 @@
                 @endif
             </div>
         </section>
+        <div data-install-target></div>
     </section>
 </main>
 @endsection

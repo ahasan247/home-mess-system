@@ -8,9 +8,8 @@
     <section class="admin-container">
         <div class="admin-heading">
             <div>
-                <p class="eyebrow">MEAL FINANCES</p>
                 <h1>Monthly Accounting</h1>
-                <p class="muted">Weighted meal costs, member credits and signed carry-forward balances.</p>
+
             </div>
             <span class="badge-soft {{ $current['period_status'] === 'open' ? 'active' : 'inactive' }}">
                 {{ $current['period_status'] === 'not_started' ? 'Not Started' : ucfirst($current['period_status']) }}
@@ -101,34 +100,34 @@
                 @endif
             </div>
             <div class="admin-list-wrap">
-                <table class="admin-list account-table">
-                    <thead>
-                        <tr>
-                            <th>Member</th>
-                            <th class="text-right">Own / Guest</th>
-                            <th class="text-right">Units</th>
-                            <th class="text-right">Opening</th>
-                            <th class="text-right">Credits</th>
-                            <th class="text-right">Meal Cost</th>
-                            <th class="text-right">Closing</th>
+                <table class="admin-list account-table hm-record-table" role="table">
+                    <thead role="rowgroup">
+                        <tr role="row">
+                            <th role="columnheader" scope="col">Member</th>
+                            <th role="columnheader" scope="col" class="text-right">Own / Guest</th>
+                            <th role="columnheader" scope="col" class="text-right">Units</th>
+                            <th role="columnheader" scope="col" class="text-right">Opening</th>
+                            <th role="columnheader" scope="col" class="text-right">Credits</th>
+                            <th role="columnheader" scope="col" class="text-right">Meal Cost</th>
+                            <th role="columnheader" scope="col" class="text-right">Closing</th>
                         </tr>
                     </thead>
-                    <tbody>
+                    <tbody role="rowgroup">
                         @forelse($rows as $row)
-                            <tr>
-                                <td>
+                            <tr role="row">
+                                <td role="cell" data-label="Member" class="hm-cell-primary">
                                     <strong>{{ $row['name'] }}</strong>
                                     @if($row['status'] === 'inactive')<small class="account-sub">Inactive</small>@endif
                                 </td>
-                                <td class="text-right">{{ $row['own_meals'] }} / {{ $row['guest_meals'] }}</td>
-                                <td class="text-right">{{ rtrim(rtrim($row['units'], '0'), '.') ?: '0' }}</td>
-                                <td class="text-right account-num {{ str_starts_with($row['opening'], '-') ? 'balance-negative' : '' }}">{{ \App\Helpers\MessHelper::formatMoney($row['opening']) }}</td>
-                                <td class="text-right account-num {{ str_starts_with($row['credits'], '-') ? 'balance-negative' : '' }}">{{ \App\Helpers\MessHelper::formatMoney($row['credits']) }}</td>
-                                <td class="text-right account-num">{{ \App\Helpers\MessHelper::formatMoney($row['cost']) }}</td>
-                                <td class="text-right account-num {{ str_starts_with($row['closing'], '-') ? 'balance-negative' : 'balance-positive' }}"><strong>{{ \App\Helpers\MessHelper::formatMoney($row['closing']) }}</strong></td>
+                                <td role="cell" data-label="Own / Guest" class="text-right">{{ $row['own_meals'] }} / {{ $row['guest_meals'] }}</td>
+                                <td role="cell" data-label="Units" class="text-right">{{ rtrim(rtrim($row['units'], '0'), '.') ?: '0' }}</td>
+                                <td role="cell" data-label="Opening" class="text-right account-num {{ str_starts_with($row['opening'], '-') ? 'balance-negative' : '' }}">{{ \App\Helpers\MessHelper::formatMoney($row['opening']) }}</td>
+                                <td role="cell" data-label="Credits" class="text-right account-num {{ str_starts_with($row['credits'], '-') ? 'balance-negative' : '' }}">{{ \App\Helpers\MessHelper::formatMoney($row['credits']) }}</td>
+                                <td role="cell" data-label="Meal Cost" class="text-right account-num">{{ \App\Helpers\MessHelper::formatMoney($row['cost']) }}</td>
+                                <td role="cell" data-label="Closing" class="text-right account-num {{ str_starts_with($row['closing'], '-') ? 'balance-negative' : 'balance-positive' }}"><strong>{{ \App\Helpers\MessHelper::formatMoney($row['closing']) }}</strong></td>
                             </tr>
                         @empty
-                            <tr><td colspan="7" class="empty-state">No members or meal history available for this month.</td></tr>
+                            <tr role="row"><td role="cell" colspan="7" class="empty-state">No members or meal history available for this month.</td></tr>
                         @endforelse
                     </tbody>
                 </table>

@@ -18,11 +18,17 @@
   });
  }
 
+ var target = document.querySelector('[data-install-target]');
+ if (!target) return;
+ var dismissed = false;
+ try { dismissed = localStorage.getItem('home-mess-install-dismissed') === '1'; } catch (e) { /* Storage may be unavailable. */ }
+ if (dismissed) return;
  if (window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true) return;
  var deferred = null;
  var banner = null;
 
  function hide() { if (banner) banner.remove(); banner = null; }
+ function dismiss() { try { localStorage.setItem('home-mess-install-dismissed','1'); } catch (e) {} hide(); }
  function show(ios) {
   if (banner) return;
   banner = document.createElement('aside');
@@ -40,16 +46,16 @@
   install.type = 'button';
   install.textContent = ios ? 'Got it' : 'Install';
   install.addEventListener('click', function () {
-   if (ios) { hide(); return; }
+   if (ios) { dismiss(); return; }
    if (!deferred) return;
    var event = deferred; deferred = null; hide(); event.prompt();
   });
   var close = document.createElement('button');
   close.type='button';close.className='hm-install-close';
   close.textContent='×';close.setAttribute('aria-label','Dismiss install suggestion');
-  close.addEventListener('click', hide);
+  close.addEventListener('click', dismiss);
   banner.append(image,label,install,close);
-  document.body.appendChild(banner);
+  target.appendChild(banner);
  }
 
  window.addEventListener('beforeinstallprompt', function (event) {

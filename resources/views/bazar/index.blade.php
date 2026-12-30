@@ -8,9 +8,8 @@
     <section class="admin-container">
         <div class="admin-heading">
             <div>
-                <p class="eyebrow">SHARED MEAL EXPENSES</p>
                 <h1>Bazar</h1>
-                <p class="muted">Track shopping costs, members who paid and Common Bazar Fund spending.</p>
+
             </div>
             @if($active)
                 <a class="btn btn-primary" href="{{ route('bazar.create', ['month' => $month]) }}">+ Add Bazar</a>
@@ -65,30 +64,30 @@
                 <span class="badge-soft">{{ $period ? ucfirst($period->status) : 'Not Started' }}</span>
             </div>
             <div class="admin-list-wrap">
-                <table class="admin-list bazar-table">
-                    <thead>
-                        <tr>
-                            <th>Date / Shopper</th><th>Paid With</th><th>Amount</th><th>Notes / Status</th><th class="text-right">Action</th>
+                <table class="admin-list bazar-table hm-record-table" role="table">
+                    <thead role="rowgroup">
+                        <tr role="row">
+                            <th role="columnheader" scope="col">Date / Shopper</th><th role="columnheader" scope="col">Paid With</th><th role="columnheader" scope="col">Amount</th><th role="columnheader" scope="col">Notes / Status</th><th role="columnheader" scope="col" class="text-right">Action</th>
                         </tr>
                     </thead>
-                    <tbody>
+                    <tbody role="rowgroup">
                         @forelse($bazar as $entry)
-                            <tr>
-                                <td><strong>{{ \Carbon\CarbonImmutable::parse($entry->bazar_date)->format('d M Y') }}</strong><small>{{ $entry->shopper_name }}</small></td>
-                                <td>
+                            <tr role="row">
+                                <td role="cell" data-label="Date / Shopper" class="hm-cell-primary"><strong>{{ \Carbon\CarbonImmutable::parse($entry->bazar_date)->format('d M Y') }}</strong><small>{{ $entry->shopper_name }}</small></td>
+                                <td role="cell" data-label="Paid With">
                                     @if($entry->funding_source === 'member')
                                         <span>Member money</span><small>Credited: {{ $entry->payer_name ?? 'Unknown' }}</small>
                                     @else
                                         <span>Common Fund</span><small>No new member credit</small>
                                     @endif
                                 </td>
-                                <td><strong>{{ \App\Helpers\MessHelper::formatMoney((string)$entry->amount) }}</strong></td>
-                                <td>
+                                <td role="cell" data-label="Amount"><strong>{{ \App\Helpers\MessHelper::formatMoney((string)$entry->amount) }}</strong></td>
+                                <td role="cell" data-label="Notes / Status" class="hm-cell-wide">
                                     <span class="badge-soft {{ $entry->status === 'active' ? 'active' : 'inactive' }}">{{ ucfirst($entry->status) }}</span>
                                     @if($entry->remarks) <small>{{ $entry->remarks }}</small> @endif
                                     @if($entry->cancel_reason) <small>Cancelled: {{ $entry->cancel_reason }}</small> @endif
                                 </td>
-                                <td class="text-right">
+                                <td role="cell" data-label="Action" class="hm-cell-action hm-cell-wide text-right">
                                     @if($active && $entry->status === 'active' && (!$period || $period->status === 'open')
                                         && ($isAdmin || (int)$entry->shopper_id === (int)$actor->id))
                                         <a href="{{ route('bazar.edit', $entry->id) }}">Edit</a>
@@ -109,7 +108,7 @@
                                 </td>
                             </tr>
                         @empty
-                            <tr><td colspan="5" class="empty-state">No Bazar entries for this month.</td></tr>
+                            <tr role="row"><td role="cell" colspan="5" class="empty-state">No Bazar entries for this month.</td></tr>
                         @endforelse
                     </tbody>
                 </table>
@@ -132,7 +131,7 @@
                 <h2>Member Deposit Credits</h2>
                 <p class="muted text-small">Credits from personal-money Bazar and manual deposits, including corrections. Meal costs are calculated separately.</p>
                 <div class="admin-list-wrap">
-                    <table class="admin-list">
+                    <table class="admin-list hm-compact-table">
                         <thead><tr><th>Member</th><th class="text-right">Net Credit</th></tr></thead>
                         <tbody>
                             @foreach($creditTotals as $credit)

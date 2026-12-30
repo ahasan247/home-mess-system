@@ -9,7 +9,6 @@
     <section class="admin-container">
         <div class="admin-heading">
             <div>
-                <p class="eyebrow">MEMBER MANAGEMENT</p>
                 <h1>{{ $member ? 'Edit Member' : 'Add Member' }}</h1>
                 <p class="muted">{{ $member ? 'Update access, identity or password.' : 'Create an active member with zero opening balances.' }}</p>
             </div>

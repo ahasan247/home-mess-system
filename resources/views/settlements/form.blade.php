@@ -4,8 +4,7 @@
 <main class="dashboard-shell">@include('partials.topbar')
 <section class="admin-container">
     <div class="admin-heading">
-        <div><p class="eyebrow">ADMIN — EXPLICIT EXIT OFFSET</p>
-            <h1>{{ $user->name }}</h1>
+        <div><h1>{{ $user->name }}</h1>
             <p class="muted">Leaving: {{ $user->left_on ?? 'Not set' }} · {{ ucwords(str_replace('_',' ',$user->settlement_status)) }}</p>
         </div>
         <a class="btn btn-outline" href="{{ route('admin.settlements.index') }}">← Exit Settlements</a>

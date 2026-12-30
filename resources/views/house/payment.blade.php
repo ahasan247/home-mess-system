@@ -4,7 +4,7 @@
 <main class="dashboard-shell">@include('partials.topbar')
 <section class="admin-container">
     <div class="admin-heading">
-        <div><p class="eyebrow">ADMIN — PAYMENT RECEIPT</p><h1>Receive House Payment</h1>
+        <div><h1>Receive House Payment</h1>
         <p class="muted">{{ $user->name }} · Current signed House Due: {{ \App\Helpers\MessHelper::formatMoney($balance['closing']) }}</p></div>
         <a href="{{ route('house.show',['member'=>$user->id,'month'=>$month]) }}" class="btn btn-outline">Back</a>
     </div>

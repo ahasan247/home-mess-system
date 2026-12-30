@@ -6,7 +6,6 @@
     <section class="admin-container">
         <div class="admin-heading">
             <div>
-                <p class="eyebrow">HOUSE ACCOUNT — PRIVATE</p>
                 <h1>{{ $user->name }}</h1>
                 <p class="muted">House billing and receipts for {{ \Carbon\CarbonImmutable::parse($month.'-01')->format('F Y') }}.</p>
             </div>
@@ -47,7 +46,7 @@
                 <span class="badge-soft">{{ $bill ? ucfirst($bill->status) : 'No Bill' }}</span>
             </div>
             <div class="admin-list-wrap">
-                <table class="admin-list"><thead><tr><th>Charge</th><th class="text-right">Applied Amount</th></tr></thead>
+                <table class="admin-list hm-compact-table"><thead><tr><th>Charge</th><th class="text-right">Applied Amount</th></tr></thead>
                     <tbody>
                         @forelse($items as $item)
                             <tr><td>{{ ucwords(str_replace('_',' ',$item->charge_type)) }}</td>
@@ -61,15 +60,15 @@
         <section class="admin-panel">
             <h2>Payment History</h2>
             <div class="admin-list-wrap">
-                <table class="admin-list"><thead>
-                    <tr><th>Receipt / Date</th><th>Method</th><th class="text-right">Amount</th><th>FIFO Allocations</th><th>Status</th></tr>
-                    </thead><tbody>
+                <table class="admin-list hm-record-table" role="table"><thead role="rowgroup">
+                    <tr role="row"><th role="columnheader" scope="col">Receipt / Date</th><th role="columnheader" scope="col">Method</th><th role="columnheader" scope="col" class="text-right">Amount</th><th role="columnheader" scope="col">FIFO Allocations</th><th role="columnheader" scope="col">Status</th></tr>
+                    </thead><tbody role="rowgroup">
                     @forelse($payments as $payment)
-                        <tr>
-                            <td><strong>{{ $payment->receipt_number }}</strong><small class="account-sub">{{ $payment->payment_date }}</small></td>
-                            <td>{{ ucwords(str_replace('_',' ',$payment->payment_method)) }}</td>
-                            <td class="text-right">{{ \App\Helpers\MessHelper::formatMoney((string)$payment->amount) }}</td>
-                            <td>
+                        <tr role="row">
+                            <td role="cell" data-label="Receipt / Date" class="hm-cell-primary"><strong>{{ $payment->receipt_number }}</strong><small class="account-sub">{{ $payment->payment_date }}</small></td>
+                            <td role="cell" data-label="Method">{{ ucwords(str_replace('_',' ',$payment->payment_method)) }}</td>
+                            <td role="cell" data-label="Amount" class="text-right">{{ \App\Helpers\MessHelper::formatMoney((string)$payment->amount) }}</td>
+                            <td role="cell" data-label="FIFO Allocations" class="hm-cell-wide">
                                 @forelse($allocations->get($payment->id, collect()) as $allocation)
                                     <small class="account-sub">
                                         {{ ucfirst(str_replace('_',' ',$allocation->charge_type)) }}
@@ -81,7 +80,7 @@
                                     <small class="account-sub">Unallocated advance / cash credit</small>
                                 @endforelse
                             </td>
-                            <td>
+                            <td role="cell" data-label="Status">
                                 <span class="badge-soft {{ $payment->status === 'posted'?'active':'inactive' }}">{{ ucfirst($payment->status) }}</span>
                                 @if($admin && $payment->status === 'posted' && $period && $period->status === 'open')
                                     <details class="bazar-cancel">
@@ -96,7 +95,7 @@
                                 @endif
                             </td>
                         </tr>
-                    @empty<tr><td colspan="5" class="empty-state">No payments recorded for this month.</td></tr>@endforelse
+                    @empty<tr role="row"><td role="cell" colspan="5" class="empty-state">No payments recorded for this month.</td></tr>@endforelse
                     </tbody></table>
             </div>
             <p class="form-hint">Allocation order: oldest outstanding Development Fee first, then oldest other House charges. Overpayments carry as signed advance; unallocated cash does not become a Development Fee receipt until assigned.</p>

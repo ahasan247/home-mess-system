@@ -8,9 +8,8 @@
     <section class="admin-container">
         <div class="admin-heading">
             <div>
-                <p class="eyebrow">ADMINISTRATION</p>
                 <h1>Menu Catalog</h1>
-                <p class="muted">Maintain the selectable menus and their meal weights.</p>
+
             </div>
         </div>
 
@@ -64,22 +63,22 @@
         <section class="admin-panel">
             <h2>Available Menu Types</h2>
             <div class="admin-list-wrap">
-                <table class="admin-list">
-                    <thead>
-                        <tr><th>Menu</th><th>Code</th><th>Weight</th><th>Guest Weight</th><th>Status</th><th class="text-right">Action</th></tr>
+                <table class="admin-list hm-record-table" role="table">
+                    <thead role="rowgroup">
+                        <tr role="row"><th role="columnheader" scope="col">Menu</th><th role="columnheader" scope="col">Code</th><th role="columnheader" scope="col">Weight</th><th role="columnheader" scope="col">Guest Weight</th><th role="columnheader" scope="col">Status</th><th role="columnheader" scope="col" class="text-right">Action</th></tr>
                     </thead>
-                    <tbody>
+                    <tbody role="rowgroup">
                         @forelse($menus as $menu)
-                            <tr>
-                                <td><strong>{{ $menu->name }}</strong></td>
-                                <td class="text-small">{{ $menu->code }}</td>
-                                <td>{{ rtrim(rtrim((string)$menu->weight, '0'), '.') }}</td>
-                                <td>{{ rtrim(rtrim(number_format(((float) $menu->weight) / 2, 5, '.', ''), '0'), '.') }}</td>
-                                <td><span class="badge-soft {{ $menu->is_active ? 'active' : 'inactive' }}">{{ $menu->is_active ? 'Active' : 'Inactive' }}</span></td>
-                                <td class="text-right"><a href="{{ route('admin.menus.edit', $menu->id) }}">Edit</a></td>
+                            <tr role="row">
+                                <td role="cell" data-label="Menu" class="hm-cell-primary"><strong>{{ $menu->name }}</strong></td>
+                                <td role="cell" data-label="Code" class="text-small">{{ $menu->code }}</td>
+                                <td role="cell" data-label="Weight">{{ rtrim(rtrim((string)$menu->weight, '0'), '.') }}</td>
+                                <td role="cell" data-label="Guest Weight">{{ rtrim(rtrim(number_format(((float) $menu->weight) / 2, 5, '.', ''), '0'), '.') }}</td>
+                                <td role="cell" data-label="Status"><span class="badge-soft {{ $menu->is_active ? 'active' : 'inactive' }}">{{ $menu->is_active ? 'Active' : 'Inactive' }}</span></td>
+                                <td role="cell" data-label="Action" class="hm-cell-action hm-cell-wide text-right"><a href="{{ route('admin.menus.edit', $menu->id) }}">Edit</a></td>
                             </tr>
                         @empty
-                            <tr><td colspan="6"><div class="empty-state">No menu items available.</div></td></tr>
+                            <tr role="row"><td role="cell" colspan="6"><div class="empty-state">No menu items available.</div></td></tr>
                         @endforelse
                     </tbody>
                 </table>

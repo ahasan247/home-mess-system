@@ -12,13 +12,13 @@
     <link rel="manifest" href="{{ asset('manifest.webmanifest') }}">
     <link rel="icon" href="{{ asset('assets/icons/icon-192.png') }}" type="image/png" sizes="192x192">
     <link rel="apple-touch-icon" href="{{ asset('assets/icons/apple-touch-icon.png') }}">
-    <link rel="stylesheet" href="{{ asset('assets/css/app.css') }}?v=20261230-2">
+    <link rel="stylesheet" href="{{ asset('assets/css/app.css') }}?v=20261230-3">
 </head>
 <body>
     @yield('content')
     @yield('scripts')
-    <script src="{{ asset('assets/js/navigation.js') }}?v=20261227-2" defer></script>
-    <script src="{{ asset('assets/js/pwa.js') }}"
+    <script src="{{ asset('assets/js/navigation.js') }}?v=20261230-3" defer></script>
+    <script src="{{ asset('assets/js/pwa.js') }}?v=20261230-3"
         data-home-mess-pwa
         data-sw-url="{{ asset('sw.js') }}"
         data-scope-url="{{ rtrim(url('/'), '/') }}/"

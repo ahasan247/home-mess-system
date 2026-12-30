@@ -8,7 +8,6 @@
     <section class="admin-container">
         <div class="admin-heading">
             <div>
-                <p class="eyebrow">BAZAR MANAGEMENT</p>
                 <h1>{{ $entry ? 'Edit Bazar #'.$entry->id : 'Add Bazar' }}</h1>
                 <p class="muted">Shopper: {{ $entry ? $entry->shopper_name : request()->attributes->get('mess_user')->name }}. This cannot be changed after creation.</p>
             </div>

@@ -9,9 +9,8 @@
     <section class="admin-container">
         <div class="admin-heading">
             <div>
-                <p class="eyebrow">ADMINISTRATION</p>
                 <h1>Members</h1>
-                <p class="muted">Manage access without deleting historical financial records.</p>
+
             </div>
             <a class="btn btn-primary" href="{{ route('admin.members.create') }}">+ Add Member</a>
         </div>
@@ -32,29 +31,29 @@
             </form>
 
             <div class="admin-list-wrap">
-                <table class="admin-list">
-                    <thead>
-                        <tr>
-                            <th>Member</th>
-                            <th>Username</th>
-                            <th>Status</th>
-                            <th>Settlement</th>
-                            <th>Joined</th>
-                            <th class="text-right">Action</th>
+                <table class="admin-list hm-record-table" role="table">
+                    <thead role="rowgroup">
+                        <tr role="row">
+                            <th role="columnheader" scope="col">Member</th>
+                            <th role="columnheader" scope="col">Username</th>
+                            <th role="columnheader" scope="col">Status</th>
+                            <th role="columnheader" scope="col">Settlement</th>
+                            <th role="columnheader" scope="col">Joined</th>
+                            <th role="columnheader" scope="col" class="text-right">Action</th>
                         </tr>
                     </thead>
-                    <tbody>
+                    <tbody role="rowgroup">
                         @forelse($members as $member)
-                            <tr>
-                                <td><strong>{{ $member->name }}</strong></td>
-                                <td>{{ $member->username }}</td>
-                                <td><span class="badge-soft {{ $member->status }}">{{ ucfirst($member->status) }}</span></td>
-                                <td><span class="badge-soft">{{ ucwords(str_replace('_', ' ', $member->settlement_status)) }}</span></td>
-                                <td>{{ $member->joined_on ?? '—' }}</td>
-                                <td class="text-right"><a href="{{ route('admin.members.edit', $member->id) }}">Edit</a></td>
+                            <tr role="row">
+                                <td role="cell" data-label="Member" class="hm-cell-primary"><strong>{{ $member->name }}</strong></td>
+                                <td role="cell" data-label="Username">{{ $member->username }}</td>
+                                <td role="cell" data-label="Status"><span class="badge-soft {{ $member->status }}">{{ ucfirst($member->status) }}</span></td>
+                                <td role="cell" data-label="Settlement"><span class="badge-soft">{{ ucwords(str_replace('_', ' ', $member->settlement_status)) }}</span></td>
+                                <td role="cell" data-label="Joined">{{ $member->joined_on ?? '—' }}</td>
+                                <td role="cell" data-label="Action" class="hm-cell-action hm-cell-wide text-right"><a href="{{ route('admin.members.edit', $member->id) }}">Edit</a></td>
                             </tr>
                         @empty
-                            <tr><td colspan="6"><div class="empty-state">No members found. Create your first member.</div></td></tr>
+                            <tr role="row"><td role="cell" colspan="6"><div class="empty-state">No members found. Create your first member.</div></td></tr>
                         @endforelse
                     </tbody>
                 </table>
