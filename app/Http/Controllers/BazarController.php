@@ -79,7 +79,7 @@ class BazarController extends Controller
         return view('bazar.index', [
             'month' => $month,
             'actor' => $actor,
-            'isAdmin' => $active && $actor->role === 'admin',
+            'canManageMealOperations' => MessHelper::canManageMealOperations($actor),
             'active' => $active,
             'period' => $period,
             'bazar' => $bazar,
@@ -103,6 +103,7 @@ class BazarController extends Controller
             'date' => $date,
             'members' => $this->activePayers(),
             'requestKey' => (string) Str::uuid(),
+            'canUseFund' => MessHelper::canManageMealOperations($request->attributes->get('mess_user')),
         ]);
     }
 
@@ -115,7 +116,7 @@ class BazarController extends Controller
 
         try {
             $id = DB::transaction(function () use ($request, $data, $actorId, $amount, $month): int {
-                $this->lockedActor($actorId);
+                $actor = $this->lockedActor($actorId);
                 $existing = DB::table('bazar_entries')
                     ->where('request_key', $data['request_key'])->first(['id', 'shopper_id']);
 
@@ -124,6 +125,7 @@ class BazarController extends Controller
                     return (int) $existing->id;
                 }
 
+                abort_unless($data['funding_source'] !== 'fund' || MessHelper::canManageMealOperations($actor), 403);
                 $period = $this->openPeriod($month);
                 $payerId = $this->payerFor($data['funding_source'], $data['payer_member_id'] ?? null);
                 $record = [
@@ -186,6 +188,7 @@ class BazarController extends Controller
                 })
                 ->orderBy('name')->get(['id', 'name', 'role', 'status']),
             'requestKey' => null,
+            'canUseFund' => MessHelper::canManageMealOperations($actor),
         ]);
     }
 
@@ -203,6 +206,7 @@ class BazarController extends Controller
             $period = $this->existingOpenPeriod((int) $previous->period_id);
             $entry = DB::table('bazar_entries')->where('id', $bazar)->lockForUpdate()->first();
             $this->assertEditor($actor, $entry);
+            abort_unless($data['funding_source'] !== 'fund' || MessHelper::canManageMealOperations($actor), 403);
             $this->assertActiveRevision($entry, (int) $data['revision']);
 
             if (substr($data['bazar_date'], 0, 7) !== substr($period->period_month, 0, 7)) {
@@ -298,7 +302,7 @@ class BazarController extends Controller
         return view('deposits.index', [
             'month' => $month,
             'actor' => $actor,
-            'isAdmin' => $active && $actor->role === 'admin',
+            'canManageMealOperations' => MessHelper::canManageMealOperations($actor),
             'period' => $period,
             'deposits' => $query->orderByDesc('d.deposit_date')->orderByDesc('d.id')
                 ->paginate(15)->withQueryString(),
@@ -578,20 +582,17 @@ class BazarController extends Controller
         return $this->activePayer($payerId);
     }
 
-    private function lockedActor(int $actorId, bool $adminOnly = false): object
+    private function lockedActor(int $actorId, bool $operatorOnly = false): object
     {
-        $actor = DB::table('users')->where('id', $actorId)->lockForUpdate()
-            ->first(['id', 'role', 'status']);
-        abort_unless($actor && $actor->status === 'active'
-            && (! $adminOnly || $actor->role === 'admin'), 403);
-
-        return $actor;
+        return MessHelper::lockMealActor($actorId, $operatorOnly);
     }
 
     private function assertEditor(object $actor, object $entry): void
     {
-        abort_unless($actor->status === 'active'
-            && ($actor->role === 'admin' || (int) $entry->shopper_id === (int) $actor->id), 403);
+        abort_unless($actor->status === 'active' && (
+            MessHelper::canManageMealOperations($actor)
+            || ((int) $entry->shopper_id === (int) $actor->id && $entry->funding_source !== 'fund')
+        ), 403);
     }
 
     private function assertActiveRevision(object $record, int $revision): void

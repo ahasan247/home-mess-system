@@ -53,6 +53,7 @@ class AccountingController extends Controller
             'rows' => $rows,
             'actor' => $actor,
             'admin' => $admin,
+            'canRecalculate' => MessHelper::canManageMealOperations($actor),
             'openingRows' => $openingRows,
             'historical' => $historical,
             'openingPeriod' => $openingPeriod,
@@ -172,7 +173,7 @@ class AccountingController extends Controller
         $actorId = (int) $request->attributes->get('mess_user')->id;
 
         $updated = DB::transaction(function () use ($request, $month, $actorId): int {
-            $this->lockAdmin($actorId);
+            MessHelper::lockMealActor($actorId, true);
 
             // The requested period is created only when explicitly recalculating.
             DB::table('monthly_periods')->insertOrIgnore([

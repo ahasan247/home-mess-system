@@ -184,6 +184,20 @@ class AdminController extends Controller
 
                 DB::table('users')->where('id', $member)->where('role', 'member')->update($update);
 
+                // An inactive or departing member cannot retain the manager slot.
+                if (($update['status'] ?? $old->status) === 'inactive') {
+                    $released = DB::table('mess_manager')->where('id', 1)
+                        ->where('manager_user_id', $member)->update([
+                            'manager_user_id' => null,
+                            'assigned_by' => $actorId,
+                            'updated_at' => now(),
+                        ]);
+                    if ($released) {
+                        $this->audit($request, $actorId, 'manager.released', 'mess_manager', 1,
+                            ['manager_user_id' => $member], ['manager_user_id' => null], 'Member became inactive.');
+                    }
+                }
+
                 $this->audit($request, $actorId, 'member.updated', 'users', $member, [
                     'name' => $old->name,
                     'username' => $old->username,

@@ -2,10 +2,39 @@
 
 namespace App\Helpers;
 
+use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
 
 final class MessHelper
 {
+    /** Admin retains all privileges; the appointed manager only shares meal operations. */
+    public static function canManageMealOperations(?object $actor): bool
+    {
+        return $actor !== null && $actor->status === 'active'
+            && ($actor->role === 'admin' || ($actor->is_manager ?? false));
+    }
+
+    /**
+     * Recheck the current assignment under row locks inside a write transaction.
+     * Lock the user before the manager slot, matching the transfer lock order.
+     */
+    public static function lockMealActor(int $actorId, bool $operatorOnly = false): object
+    {
+        $actor = DB::table('users')->where('id', $actorId)->lockForUpdate()
+            ->first(['id', 'role', 'status']);
+        abort_unless($actor && $actor->status === 'active', 403);
+
+        $actor->is_manager = false;
+        if ($actor->role !== 'admin') {
+            $manager = DB::table('mess_manager')->where('id', 1)->lockForUpdate()->first(['manager_user_id']);
+            $actor->is_manager = $manager && (int) $manager->manager_user_id === $actorId;
+        }
+
+        abort_unless(! $operatorOnly || self::canManageMealOperations($actor), 403);
+
+        return $actor;
+    }
+
     /**
      * Calculate exact own + half-weight guest units without binary floats.
      * Menu weights have four decimals; weighted units have six decimals.

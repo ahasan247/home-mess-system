@@ -144,7 +144,7 @@
                                                 <div class="meal-person">
                                                     <strong>{{ $member->name }}</strong>
                                                     <small>
-                                                        {{ $member->role === 'admin' ? 'Manager' : 'Member' }}
+                                                        {{ $member->role === 'admin' ? 'Admin' : ((int) $member->id === (int) request()->attributes->get('mess_user')->current_manager_id ? 'Manager' : 'Member') }}
                                                         · Month: {{ (rtrim(rtrim((string)($monthly->total_units ?? '0.000000'), '0'), '.') ?: '0') }} units
                                                     </small>
                                                 </div>

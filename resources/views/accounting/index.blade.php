@@ -185,14 +185,14 @@
             </section>
         @endif
 
-        @if($admin)
+        @if($canRecalculate)
             <section class="admin-panel">
                 <div class="account-section-head">
                     <div>
                         <h2>Update Monthly Accounting Snapshots</h2>
                         <p class="muted text-small">Recalculate open months and refresh downstream signed meal carry-forwards.</p>
                     </div>
-                    <span class="badge-soft">Admin only</span>
+                    <span class="badge-soft">Manager / Admin</span>
                 </div>
                 @if($current['period_status'] === 'closed')
                     <div class="notice">This month is closed. Its stored accounting snapshot is immutable until Admin reopens it.</div>

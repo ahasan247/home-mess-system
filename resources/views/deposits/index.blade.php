@@ -11,7 +11,7 @@
                 <h1>Deposit History</h1>
 
             </div>
-            @if($isAdmin)
+            @if($canManageMealOperations)
                 <a class="btn btn-primary" href="{{ route('deposits.create', ['month' => $month]) }}">+ Add Manual Deposit</a>
             @endif
         </div>
@@ -60,7 +60,7 @@
                                     @if($deposit->cancel_reason) <small>Cancelled: {{ $deposit->cancel_reason }}</small> @endif
                                 </td>
                                 <td role="cell" data-label="Action" class="hm-cell-action hm-cell-wide text-right">
-                                    @if($isAdmin && $deposit->status === 'active' && (!$period || $period->status === 'open'))
+                                    @if($canManageMealOperations && $deposit->status === 'active' && (!$period || $period->status === 'open'))
                                         <a href="{{ route('deposits.edit', $deposit->id) }}">Edit</a>
                                         <details class="bazar-cancel">
                                             <summary>Cancel</summary>

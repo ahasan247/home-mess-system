@@ -17,7 +17,7 @@ Route::middleware('mess.auth')->group(function (): void {
     Route::post('/manager/claim', [DashboardController::class, 'claimManager'])
         ->middleware('mess.active')->name('manager.claim');
     Route::post('/manager/handover', [DashboardController::class, 'handoverManager'])
-        ->middleware('mess.admin')->name('manager.handover');
+        ->middleware('mess.active')->name('manager.handover');
 });
 
 Route::middleware(['mess.auth', 'mess.admin'])->prefix('admin')->name('admin.')->group(function (): void {
@@ -63,7 +63,7 @@ Route::middleware(['mess.auth', 'mess.active'])->group(function (): void {
         ->whereNumber('bazar')->name('bazar.update');
 });
 
-Route::middleware(['mess.auth', 'mess.admin'])->group(function (): void {
+Route::middleware(['mess.auth', 'mess.meal-operator'])->group(function (): void {
     Route::post('/bazar/{bazar}/cancel', [\App\Http\Controllers\BazarController::class, 'cancel'])
         ->whereNumber('bazar')->name('bazar.cancel');
 
@@ -83,9 +83,12 @@ Route::middleware('mess.auth')->group(function (): void {
         ->name('accounting.index');
 });
 
-Route::middleware(['mess.auth', 'mess.admin'])->group(function (): void {
+Route::middleware(['mess.auth', 'mess.meal-operator'])->group(function (): void {
     Route::post('/accounting/recalculate', [\App\Http\Controllers\AccountingController::class, 'recalculate'])
         ->name('accounting.recalculate');
+});
+
+Route::middleware(['mess.auth', 'mess.admin'])->group(function (): void {
     Route::post('/accounting/opening-meals', [\App\Http\Controllers\AccountingController::class, 'saveOpeningMeals'])
         ->name('accounting.opening-meals.save');
 });

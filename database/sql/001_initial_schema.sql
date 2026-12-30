@@ -542,3 +542,18 @@ ON DUPLICATE KEY UPDATE code=code;
 
 INSERT INTO monthly_periods (period_month,status) VALUES ('2027-01-01','open')
 ON DUPLICATE KEY UPDATE period_month=period_month;
+
+
+-- Independent manager assignment. Never use users.role for rotating responsibility.
+CREATE TABLE IF NOT EXISTS mess_manager (
+    id TINYINT UNSIGNED NOT NULL,
+    manager_user_id BIGINT UNSIGNED DEFAULT NULL,
+    assigned_by BIGINT UNSIGNED DEFAULT NULL,
+    updated_at TIMESTAMP NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    PRIMARY KEY (id),
+    CONSTRAINT chk_mess_manager_singleton CHECK (id = 1),
+    CONSTRAINT fk_mess_manager_user FOREIGN KEY (manager_user_id) REFERENCES users(id) ON DELETE RESTRICT,
+    CONSTRAINT fk_mess_manager_actor FOREIGN KEY (assigned_by) REFERENCES users(id) ON DELETE RESTRICT
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+INSERT INTO mess_manager (id, manager_user_id, assigned_by) VALUES (1, NULL, NULL)
+ON DUPLICATE KEY UPDATE id=id;

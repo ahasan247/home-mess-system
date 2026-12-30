@@ -3,6 +3,7 @@
 use App\Http\Middleware\EnsureActiveMember;
 use App\Http\Middleware\EnsureAdmin;
 use App\Http\Middleware\EnsureAuthenticated;
+use App\Http\Middleware\EnsureMealOperator;
 use App\Http\Middleware\PreventSensitiveCaching;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -19,6 +20,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->alias([
             'mess.auth' => EnsureAuthenticated::class,
             'mess.admin' => EnsureAdmin::class,
+            'mess.meal-operator' => EnsureMealOperator::class,
             'mess.active' => EnsureActiveMember::class,
         ]);
     })

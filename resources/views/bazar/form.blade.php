@@ -48,7 +48,9 @@
                         <label for="funding_source">Paid With *</label>
                         <select id="funding_source" name="funding_source" required data-funding-source>
                             <option value="member" @selected(old('funding_source', $entry->funding_source ?? 'member') === 'member')>Member's Own Money</option>
-                            <option value="fund" @selected(old('funding_source', $entry->funding_source ?? '') === 'fund')>Common Bazar Fund</option>
+                            @if($canUseFund)
+                                <option value="fund" @selected(old('funding_source', $entry->funding_source ?? '') === 'fund')>Common Bazar Fund</option>
+                            @endif
                         </select>
                         @error('funding_source') <p class="field-error">{{ $message }}</p> @enderror
                     </div>

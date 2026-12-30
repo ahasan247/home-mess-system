@@ -5,7 +5,8 @@
 @section('content')
 @php
     $money = fn ($amount) => \App\Helpers\MessHelper::formatMoney((string) $amount);
-    $isManager = $user->role === 'admin' && $user->status === 'active';
+    $isAdmin = $user->role === 'admin' && $user->status === 'active';
+    $isManager = $user->status === 'active' && $manager && (int) $manager->id === (int) $user->id;
     $mealCents = $meal ? \App\Helpers\MessHelper::signedMoneyToCents($meal['closing']) : null;
     $houseCents = \App\Helpers\MessHelper::signedMoneyToCents($house['closing']);
     $billTone = match ($billStatus) {
@@ -22,7 +23,7 @@
                 <p class="hm-dashboard-period">{{ $monthLabel }} · {{ $periodStatus === 'not_started' ? 'Not started' : ucfirst($periodStatus) }}</p>
             </div>
             <span class="status-pill {{ $user->status === 'active' ? 'active' : 'inactive' }}">
-                {{ $isManager ? 'Manager' : ucfirst($user->status) }}
+                {{ $isAdmin ? 'Admin' : ($isManager ? 'Manager' : ucfirst($user->status)) }}
             </span>
         </div>
 

@@ -36,7 +36,7 @@
                 </div>
                 <button type="submit" class="btn btn-outline">View Month</button>
                 <a class="btn btn-outline" href="{{ route('deposits.index', ['month' => $month]) }}">Deposit History</a>
-                @if($isAdmin)
+                @if($canManageMealOperations)
                     <a class="btn btn-outline" href="{{ route('deposits.create', ['month' => $month]) }}">+ Manual Deposit</a>
                 @endif
             </form>
@@ -89,10 +89,10 @@
                                 </td>
                                 <td role="cell" data-label="Action" class="hm-cell-action hm-cell-wide text-right">
                                     @if($active && $entry->status === 'active' && (!$period || $period->status === 'open')
-                                        && ($isAdmin || (int)$entry->shopper_id === (int)$actor->id))
+                                        && ($canManageMealOperations || ((int)$entry->shopper_id === (int)$actor->id && $entry->funding_source !== 'fund')))
                                         <a href="{{ route('bazar.edit', $entry->id) }}">Edit</a>
                                     @endif
-                                    @if($isAdmin && $entry->status === 'active' && (!$period || $period->status === 'open'))
+                                    @if($canManageMealOperations && $entry->status === 'active' && (!$period || $period->status === 'open'))
                                         <details class="bazar-cancel">
                                             <summary>Cancel</summary>
                                             <form method="POST" action="{{ route('bazar.cancel', $entry->id) }}">

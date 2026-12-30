@@ -1,6 +1,7 @@
 @php
     $navUser = request()->attributes->get('mess_user');
     $navAdmin = $navUser && $navUser->role === 'admin' && $navUser->status === 'active';
+    $navManager = $navUser && $navUser->is_manager;
 @endphp
 
 <svg class="hm-icon-sprite" aria-hidden="true" focusable="false" width="0" height="0" xmlns="http://www.w3.org/2000/svg">
@@ -74,7 +75,7 @@
         @if($navUser)
             <div class="hm-nav-account">
                 <span class="hm-account-avatar" aria-hidden="true">{{ strtoupper(substr($navUser->name, 0, 1)) }}</span>
-                <span class="hm-account-meta"><strong>{{ $navUser->name }}</strong><small>{{ $navAdmin ? 'Manager' : 'Member' }}</small></span>
+                <span class="hm-account-meta"><strong>{{ $navUser->name }}</strong><small>{{ $navAdmin ? ($navManager ? 'Admin · Manager' : 'Admin') : ($navManager ? 'Manager' : 'Member') }}</small></span>
             </div>
         @endif
         <form method="POST" action="{{ route('logout') }}">
