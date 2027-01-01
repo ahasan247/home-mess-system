@@ -9,7 +9,7 @@
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
     <meta name="apple-mobile-web-app-title" content="Home Mess">
-    <link rel="manifest" href="{{ asset('manifest.webmanifest') }}">
+    <link rel="manifest" href="{{ asset('manifest.webmanifest') }}?v=20270101-1" crossorigin="use-credentials">
     <link rel="icon" href="{{ asset('assets/icons/icon-192.png') }}" type="image/png" sizes="192x192">
     <link rel="apple-touch-icon" href="{{ asset('assets/icons/apple-touch-icon.png') }}">
     <link rel="stylesheet" href="{{ asset('assets/css/app.css') }}?v=20261230-3">
