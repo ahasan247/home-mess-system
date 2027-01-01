@@ -34,7 +34,7 @@
                     <div class="form-group">
                         <label for="deposit_date">Deposit Date *</label>
                         <input id="deposit_date" name="deposit_date" type="date"
-                            min="{{ $deposit ? substr($date, 0, 7).'-01' : '2027-01-01' }}"
+                            min="{{ $deposit ? max('2026-12-31', substr($date, 0, 7).'-01') : '2026-12-31' }}"
                             @if($deposit) max="{{ \Carbon\CarbonImmutable::parse(substr($date, 0, 7).'-01')->endOfMonth()->toDateString() }}" @endif
                             value="{{ old('deposit_date', $date) }}" required>
                         @error('deposit_date') <p class="field-error">{{ $message }}</p> @enderror

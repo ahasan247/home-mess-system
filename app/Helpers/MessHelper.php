@@ -3,10 +3,61 @@
 namespace App\Helpers;
 
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
+use Illuminate\Validation\ValidationException;
 use InvalidArgumentException;
 
 final class MessHelper
 {
+    public const CUTOVER_DATE = '2026-12-31';
+    public const CUTOVER_MONTH = '2026-12';
+
+    /** The historical 1–30 December totals are not regular January transactions. */
+    public static function cutoverBaselines(): \Illuminate\Support\Collection
+    {
+        if (! Schema::hasTable('meal_cutover_baselines')) {
+            return collect();
+        }
+
+        return DB::table('meal_cutover_baselines')->orderBy('member_id')->get()
+            ->keyBy('member_id');
+    }
+
+    /** January's row is the serialization lock for both cutover writes and closing. */
+    public static function cutoverWritable(bool $lock = false): bool
+    {
+        $query = DB::table('monthly_periods')->where('period_month', '2027-01-01');
+        $january = $lock ? $query->lockForUpdate()->first() : $query->first();
+        if (! $january || $january->status !== 'open'
+            || DB::table('monthly_periods')->where('period_month', '>', '2027-01-01')
+                ->where('status', 'closed')->exists()) {
+            return false;
+        }
+
+        $baseline = self::cutoverBaselines();
+        return $baseline->isNotEmpty()
+            && DB::table('opening_member_balances')->where('period_id', $january->id)
+                ->whereIn('member_id', $baseline->keys()->all())->count() === $baseline->count();
+    }
+
+    public static function assertCutoverWritable(bool $lock = true): void
+    {
+        if (! self::cutoverWritable($lock)) {
+            throw ValidationException::withMessages([
+                'date' => 'December 31 requires the historical baseline and an open January. Ask Admin to complete the opening setup or reopen closed months.',
+            ]);
+        }
+    }
+
+    public static function assertCutoverMember(int $memberId): void
+    {
+        if (! self::cutoverBaselines()->has($memberId)) {
+            throw ValidationException::withMessages([
+                'member_id' => 'This member is not in the December cutover baseline.',
+            ]);
+        }
+    }
+
     /** Admin retains all privileges; the appointed manager only shares meal operations. */
     public static function canManageMealOperations(?object $actor): bool
     {

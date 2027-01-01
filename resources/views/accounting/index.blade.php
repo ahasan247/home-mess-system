@@ -121,7 +121,11 @@
                                 </td>
                                 <td role="cell" data-label="Own / Guest" class="text-right">{{ $row['own_meals'] }} / {{ $row['guest_meals'] }}</td>
                                 <td role="cell" data-label="Units" class="text-right">{{ rtrim(rtrim($row['units'], '0'), '.') ?: '0' }}</td>
-                                <td role="cell" data-label="Opening" class="text-right account-num {{ str_starts_with($row['opening'], '-') ? 'balance-negative' : '' }}">{{ \App\Helpers\MessHelper::formatMoney($row['opening']) }}</td>
+                                <td role="cell" data-label="Opening" class="text-right account-num {{ str_starts_with($row['opening'], '-') ? 'balance-negative' : '' }}">{{ \App\Helpers\MessHelper::formatMoney($row['opening']) }}
+                                    @if($row['cutover_adjustment'] !== null)
+                                        <small class="account-sub">31 Dec: {{ \App\Helpers\MessHelper::formatMoney($row['cutover_adjustment']) }}</small>
+                                    @endif
+                                </td>
                                 <td role="cell" data-label="Credits" class="text-right account-num {{ str_starts_with($row['credits'], '-') ? 'balance-negative' : '' }}">{{ \App\Helpers\MessHelper::formatMoney($row['credits']) }}</td>
                                 <td role="cell" data-label="Meal Cost" class="text-right account-num">{{ \App\Helpers\MessHelper::formatMoney($row['cost']) }}</td>
                                 <td role="cell" data-label="Closing" class="text-right account-num {{ str_starts_with($row['closing'], '-') ? 'balance-negative' : 'balance-positive' }}"><strong>{{ \App\Helpers\MessHelper::formatMoney($row['closing']) }}</strong></td>
@@ -143,7 +147,12 @@
                 <div class="account-section-head">
                     <div>
                         <h2>January Opening Meal Balances</h2>
-                        <p class="muted text-small">Enter verified balances carried from 31 December 2026. Positive = member credit; negative = member due.</p>
+                        @if($cutoverEnabled)
+                            <a href="{{ route('meals.index', ['date' => '2026-12-31']) }}">31 Dec Meal</a>
+                            · <a href="{{ route('bazar.index', ['month' => '2026-12']) }}">Bazar</a>
+                            · <a href="{{ route('deposits.index', ['month' => '2026-12']) }}">Deposits</a>
+                        @endif
+                        <p class="muted text-small">{{ $cutoverEnabled ? 'Enter balances through 30 December. December 31 transactions automatically adjust the displayed January opening.' : 'Enter verified balances carried from 31 December 2026.' }} Positive = member credit; negative = member due.</p>
                     </div>
                     <span class="badge-soft">Admin only</span>
                 </div>

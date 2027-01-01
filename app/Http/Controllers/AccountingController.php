@@ -55,6 +55,7 @@ class AccountingController extends Controller
             'admin' => $admin,
             'canRecalculate' => MessHelper::canManageMealOperations($actor),
             'openingRows' => $openingRows,
+            'cutoverEnabled' => MessHelper::cutoverBaselines()->isNotEmpty(),
             'historical' => $historical,
             'openingPeriod' => $openingPeriod,
             'stored' => $stored,
@@ -306,6 +307,7 @@ class AccountingController extends Controller
             'issues' => $assessment['issues'],
             'warnings' => $assessment['warnings'],
             'bazarOpening' => $bazarOpening,
+            'cutoverEnabled' => MessHelper::cutoverBaselines()->isNotEmpty(),
             'previousMonth' => \Carbon\CarbonImmutable::parse($month.'-01')->subMonth()->format('Y-m'),
             'nextMonth' => \Carbon\CarbonImmutable::parse($month.'-01')->addMonth()->format('Y-m'),
         ]);
@@ -647,6 +649,26 @@ class AccountingController extends Controller
             $issues[] = 'January 2027 opening accounting period is missing.';
         }
 
+        if ($month === '2027-01') {
+            $baseline = MessHelper::cutoverBaselines();
+            if ($baseline->isNotEmpty()) {
+                $eligible = DB::table('users')->whereIn('id', $baseline->keys()->all())
+                    ->where(fn ($q) => $q->whereNull('joined_on')->orWhere('joined_on', '<=', MessHelper::CUTOVER_DATE))
+                    ->where(fn ($q) => $q->whereNull('left_on')->orWhere('left_on', '>=', MessHelper::CUTOVER_DATE))
+                    ->pluck('id');
+                $slots = DB::table('meal_sessions')->where('meal_date', MessHelper::CUTOVER_DATE)
+                    ->get(['id', 'meal_type'])->keyBy('meal_type');
+                foreach (['lunch', 'dinner'] as $slot) {
+                    $session = $slots->get($slot);
+                    if ($eligible->isNotEmpty() && (! $session || DB::table('meal_attendance')
+                        ->where('meal_session_id', $session->id)->whereIn('member_id', $eligible)
+                        ->count() !== $eligible->count())) {
+                        $issues[] = 'Complete December 31 '.ucfirst($slot).' attendance before closing January.';
+                    }
+                }
+            }
+        }
+
         // Each eligible member must explicitly mark Eating or No meal (zero).
         $sessions = DB::table('meal_sessions')
             ->whereBetween('meal_date', [$first->toDateString(), $end->toDateString()])
@@ -971,14 +993,17 @@ class AccountingController extends Controller
                 $rows[] = [
                     '2027-01-01',
                     'Verified Opening',
-                    'January historical fund cash (not Member Deposit)',
+                    MessHelper::cutoverBaselines()->isNotEmpty()
+                        ? 'Fund cash through December 30 (not Member Deposit)'
+                        : 'January historical fund cash (not Member Deposit)',
                     (string) $opening->opening_amount,
                 ];
             }
 
             $entries = DB::table('account_ledger_entries')
                 ->where('account_type', 'bazar_fund')
-                ->where('entry_date', '>=', $start)
+                ->where('entry_date', '>=', $month === '2027-01' && MessHelper::cutoverBaselines()->isNotEmpty()
+                    ? MessHelper::CUTOVER_DATE : $start)
                 ->where('entry_date', '<', $end)
                 ->orderBy('entry_date')->orderBy('id')
                 ->get(['entry_date', 'entry_kind', 'source_type', 'source_id', 'amount']);
@@ -1085,6 +1110,68 @@ class AccountingController extends Controller
         return compact('month', 'type', 'status', 'title', 'subtitle', 'headers', 'rows');
     }
 
+    /**
+     * January opening rows contain signed balances through December 30.
+     * Reprice all December meal units after adding December 31, then apply only
+     * the difference and the day's net member credits to January's opening.
+     */
+    private function cutoverMealAdjustments(): array
+    {
+        $baseline = MessHelper::cutoverBaselines();
+        if ($baseline->isEmpty()) {
+            return [];
+        }
+
+        $baseUnits = [];
+        $baseExpense = 0;
+        foreach ($baseline as $row) {
+            $baseUnits[(int) $row->member_id] = MessHelper::unitsToMicros((string) $row->weighted_units);
+            $baseExpense += MessHelper::moneyToCents((string) $row->bazar_expense);
+        }
+
+        $baseCosts = MessHelper::allocateMealCents($baseExpense, $baseUnits);
+        $newUnits = $baseUnits;
+        $periodId = DB::table('monthly_periods')->where('period_month', MessHelper::CUTOVER_MONTH.'-01')
+            ->value('id');
+        if (! $periodId) {
+            return array_fill_keys(array_keys($baseUnits), 0);
+        }
+
+        $attendance = DB::table('meal_attendance as a')
+            ->join('meal_sessions as s', 's.id', '=', 'a.meal_session_id')
+            ->where('s.period_id', $periodId)->where('s.meal_date', MessHelper::CUTOVER_DATE)
+            ->groupBy('a.member_id')->select('a.member_id')
+            ->selectRaw('SUM(a.weighted_units) AS units')->get();
+        foreach ($attendance as $row) {
+            $id = (int) $row->member_id;
+            if (! array_key_exists($id, $newUnits)) {
+                throw new \LogicException('December attendance exists for a member missing from the cutover baseline.');
+            }
+            $newUnits[$id] += MessHelper::unitsToMicros((string) $row->units);
+        }
+
+        $extraExpense = DB::table('bazar_entries')->where('period_id', $periodId)
+            ->where('bazar_date', MessHelper::CUTOVER_DATE)->where('status', 'active')->sum('amount');
+        $newCosts = MessHelper::allocateMealCents(
+            $baseExpense + MessHelper::moneyToCents((string) $extraExpense), $newUnits
+        );
+
+        $credits = DB::table('account_ledger_entries')->where('period_id', $periodId)
+            ->where('entry_date', MessHelper::CUTOVER_DATE)->where('account_type', 'meal')
+            ->whereNotNull('member_id')->whereIn('source_type', ['bazar', 'manual_deposit'])
+            ->whereIn('entry_kind', ['bazar_credit', 'deposit_credit', 'reversal'])
+            ->groupBy('member_id')->select('member_id')->selectRaw('SUM(amount) AS credits')
+            ->pluck('credits', 'member_id');
+
+        $adjustments = [];
+        foreach ($baseCosts as $id => $cost) {
+            $adjustments[$id] = MessHelper::signedMoneyToCents((string) ($credits->get($id) ?? '0.00'))
+                + $cost - $newCosts[$id];
+        }
+
+        return $adjustments;
+    }
+
     private function buildProjection(string $through): array
     {
         $this->validatedMonth($through);
@@ -1168,6 +1255,7 @@ class AccountingController extends Controller
                 ->get(['member_id', 'meal_balance', 'verified_by'])->keyBy('member_id')
             : collect();
 
+        $cutover = $this->cutoverMealAdjustments();
         $carry = [];
         $plans = [];
         $missingCutoverOpenings = [];
@@ -1198,6 +1286,9 @@ class AccountingController extends Controller
                         (string) ($openings->get($memberId)?->meal_balance ?? '0.00')
                     )
                     : ($carry[$memberId] ?? 0);
+                if ($month === '2027-01') {
+                    $openingCents += $cutover[$memberId] ?? 0;
+                }
 
                 if ($month === '2027-01' && $this->isCutoverMember($user)
                     && (! $openings->has($memberId) || $openings->get($memberId)->verified_by === null)) {
@@ -1216,6 +1307,8 @@ class AccountingController extends Controller
                     'guest_meals' => $raw['guests'] ?? 0,
                     'units' => MessHelper::microsToUnits($unitMicros),
                     'opening' => MessHelper::centsToMoney($openingCents),
+                    'cutover_adjustment' => $month === '2027-01' && array_key_exists($memberId, $cutover)
+                        ? MessHelper::centsToMoney($cutover[$memberId]) : null,
                     'credits' => MessHelper::centsToMoney($creditCents),
                     'cost' => '0.00',
                     'closing' => '0.00',

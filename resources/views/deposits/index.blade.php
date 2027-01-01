@@ -11,7 +11,7 @@
                 <h1>Deposit History</h1>
 
             </div>
-            @if($canManageMealOperations)
+            @if($canManageMealOperations && $cutoverEditable && (!$period || $period->status === 'open'))
                 <a class="btn btn-primary" href="{{ route('deposits.create', ['month' => $month]) }}">+ Add Manual Deposit</a>
             @endif
         </div>
@@ -22,11 +22,16 @@
             </div>
         @endif
 
+        @if($month === '2026-12')
+            <div class="notice">December 31 only. Entries adjust January opening balances.
+                @if(!$cutoverEditable) Admin must complete opening setup or reopen January. @endif
+            </div>
+        @endif
         <section class="admin-panel">
             <form class="bazar-filter" action="{{ route('deposits.index') }}" method="GET">
                 <div>
                     <label for="month">Accounting Month</label>
-                    <input id="month" type="month" name="month" min="2027-01" value="{{ $month }}" required>
+                    <input id="month" type="month" name="month" min="2026-12" value="{{ $month }}" required>
                 </div>
                 <button class="btn btn-outline" type="submit">View</button>
                 <a class="btn btn-outline" href="{{ route('bazar.index', ['month' => $month]) }}">← Bazar</a>
@@ -60,7 +65,7 @@
                                     @if($deposit->cancel_reason) <small>Cancelled: {{ $deposit->cancel_reason }}</small> @endif
                                 </td>
                                 <td role="cell" data-label="Action" class="hm-cell-action hm-cell-wide text-right">
-                                    @if($canManageMealOperations && $deposit->status === 'active' && (!$period || $period->status === 'open'))
+                                    @if($canManageMealOperations && $deposit->status === 'active' && (!$period || $period->status === 'open') && $cutoverEditable)
                                         <a href="{{ route('deposits.edit', $deposit->id) }}">Edit</a>
                                         <details class="bazar-cancel">
                                             <summary>Cancel</summary>

@@ -38,7 +38,7 @@
         @if($readOnly)
             <div class="notice">Your account is inactive. Only your own historical meals are available, in read-only mode.</div>
         @elseif(!$canEdit)
-            <div class="notice">This month is closed. Admin must reopen it before anyone can change menus or attendance.</div>
+            <div class="notice">{{ $date === '2026-12-31' ? 'December 31 is locked. Admin must complete the historical opening setup or reopen January.' : 'This month is closed. Admin must reopen it before changing meals.' }}</div>
         @endif
 
         <section class="admin-panel">
@@ -50,7 +50,7 @@
                 @endif
                 <div class="date-input">
                     <label class="visually-hidden" for="meal-date">Select Date</label>
-                    <input type="date" id="meal-date" name="date" min="2027-01-01" value="{{ $date }}" aria-label="Meal date" required>
+                    <input type="date" id="meal-date" name="date" min="2026-12-31" value="{{ $date }}" aria-label="Meal date" required>
                 </div>
                 <button class="btn btn-primary meal-date-view" type="submit">Go</button>
                 <a class="btn btn-outline meal-date-nav" href="{{ route('meals.index', ['date' => $nextDate]) }}" aria-label="Next day">›</a>
@@ -145,7 +145,7 @@
                                                     <strong>{{ $member->name }}</strong>
                                                     <small>
                                                         {{ $member->role === 'admin' ? 'Admin' : ((int) $member->id === (int) request()->attributes->get('mess_user')->current_manager_id ? 'Manager' : 'Member') }}
-                                                        · Month: {{ (rtrim(rtrim((string)($monthly->total_units ?? '0.000000'), '0'), '.') ?: '0') }} units
+                                                        · {{ $date === '2026-12-31' ? '31 Dec' : 'Month' }}: {{ (rtrim(rtrim((string)($monthly->total_units ?? '0.000000'), '0'), '.') ?: '0') }} units
                                                     </small>
                                                 </div>
 

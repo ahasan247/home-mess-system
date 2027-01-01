@@ -14,7 +14,7 @@ use Illuminate\View\View;
 
 class BazarController extends Controller
 {
-    private const FIRST_MONTH = '2027-01';
+    private const FIRST_MONTH = MessHelper::CUTOVER_MONTH;
 
     public function index(Request $request): View
     {
@@ -82,6 +82,7 @@ class BazarController extends Controller
             'canManageMealOperations' => MessHelper::canManageMealOperations($actor),
             'active' => $active,
             'period' => $period,
+            'cutoverEditable' => $month !== MessHelper::CUTOVER_MONTH || MessHelper::cutoverWritable(),
             'bazar' => $bazar,
             'monthlyExpense' => $monthlyExpense->sum('amount'),
             'fundBalance' => $fundBalance,
@@ -96,6 +97,9 @@ class BazarController extends Controller
         $period = DB::table('monthly_periods')->where('period_month', $month.'-01')->first();
 
         abort_if($period && $period->status === 'closed', 403, 'Month closed.');
+        if ($month === MessHelper::CUTOVER_MONTH) {
+            MessHelper::assertCutoverWritable(false);
+        }
 
         return view('bazar.form', [
             'entry' => null,
@@ -128,6 +132,9 @@ class BazarController extends Controller
                 abort_unless($data['funding_source'] !== 'fund' || MessHelper::canManageMealOperations($actor), 403);
                 $period = $this->openPeriod($month);
                 $payerId = $this->payerFor($data['funding_source'], $data['payer_member_id'] ?? null);
+                if ($month === MessHelper::CUTOVER_MONTH.'-01' && $payerId !== null) {
+                    MessHelper::assertCutoverMember($payerId);
+                }
                 $record = [
                     'period_id' => $period->id,
                     'bazar_date' => $data['bazar_date'],
@@ -174,8 +181,7 @@ class BazarController extends Controller
         $this->assertEditor($actor, $entry);
         abort_unless($entry->status === 'active', 403, 'Cancelled entries are read-only.');
 
-        $period = DB::table('monthly_periods')->where('id', $entry->period_id)->first();
-        abort_unless($period && $period->status === 'open', 403, 'Month closed.');
+        $period = $this->existingOpenPeriod((int) $entry->period_id, false);
 
         return view('bazar.form', [
             'entry' => $entry,
@@ -217,6 +223,9 @@ class BazarController extends Controller
 
             $payerId = $this->payerFor($data['funding_source'], $data['payer_member_id'] ?? null,
                 $entry->payer_member_id);
+            if ($period->period_month === MessHelper::CUTOVER_MONTH.'-01' && $payerId !== null) {
+                MessHelper::assertCutoverMember($payerId);
+            }
             $before = $this->bazarSnapshot((array) $entry, $bazar);
 
             $this->reverseSource('bazar', $bazar, $actorId);
@@ -304,6 +313,7 @@ class BazarController extends Controller
             'actor' => $actor,
             'canManageMealOperations' => MessHelper::canManageMealOperations($actor),
             'period' => $period,
+            'cutoverEditable' => $month !== MessHelper::CUTOVER_MONTH || MessHelper::cutoverWritable(),
             'deposits' => $query->orderByDesc('d.deposit_date')->orderByDesc('d.id')
                 ->paginate(15)->withQueryString(),
         ]);
@@ -314,6 +324,9 @@ class BazarController extends Controller
         $month = $this->selectedMonth($request);
         $period = DB::table('monthly_periods')->where('period_month', $month.'-01')->first();
         abort_if($period && $period->status === 'closed', 403, 'Month closed.');
+        if ($month === MessHelper::CUTOVER_MONTH) {
+            MessHelper::assertCutoverWritable(false);
+        }
 
         return view('deposits.form', [
             'deposit' => null,
@@ -340,6 +353,9 @@ class BazarController extends Controller
                 }
                 $period = $this->openPeriod($month);
                 $memberId = $this->activePayer((int) $data['member_id']);
+                if ($month === MessHelper::CUTOVER_MONTH.'-01') {
+                    MessHelper::assertCutoverMember($memberId);
+                }
                 $record = [
                     'period_id' => $period->id,
                     'deposit_date' => $data['deposit_date'],
@@ -414,6 +430,10 @@ class BazarController extends Controller
 
             if ((int) $data['member_id'] !== (int) $entry->member_id) {
                 $this->activePayer((int) $data['member_id']);
+            }
+
+            if ($period->period_month === MessHelper::CUTOVER_MONTH.'-01') {
+                MessHelper::assertCutoverMember((int) $data['member_id']);
             }
 
             $before = $this->depositSnapshot((array) $entry, $deposit);
@@ -493,13 +513,17 @@ class BazarController extends Controller
     private function defaultDate(string $month): string
     {
         $today = now('Asia/Dhaka')->toDateString();
+        if ($month === MessHelper::CUTOVER_MONTH) {
+            return MessHelper::CUTOVER_DATE;
+        }
+
         return substr($today, 0, 7) === $month ? $today : $month.'-01';
     }
 
     private function validatedBazar(Request $request, bool $editing): array
     {
         $rules = [
-            'bazar_date' => ['required', 'date_format:Y-m-d', 'after_or_equal:2027-01-01'],
+            'bazar_date' => ['required', 'date_format:Y-m-d', 'after_or_equal:2026-12-31'],
             'amount' => ['required', 'regex:/\A(?:0|[1-9]\d{0,13})(?:\.\d{1,2})?\z/D'],
             'funding_source' => ['required', Rule::in(['member', 'fund'])],
             'payer_member_id' => ['nullable', 'integer', 'min:1'],
@@ -521,7 +545,7 @@ class BazarController extends Controller
     private function validatedDeposit(Request $request, bool $editing): array
     {
         $rules = [
-            'deposit_date' => ['required', 'date_format:Y-m-d', 'after_or_equal:2027-01-01'],
+            'deposit_date' => ['required', 'date_format:Y-m-d', 'after_or_equal:2026-12-31'],
             'member_id' => ['required', 'integer', 'min:1'],
             'deposit_type' => ['required', Rule::in(['member_advance', 'common_fund'])],
             'amount' => ['required', 'regex:/\A(?:0|[1-9]\d{0,13})(?:\.\d{1,2})?\z/D'],
@@ -606,6 +630,10 @@ class BazarController extends Controller
 
     private function openPeriod(string $month): object
     {
+        if ($month === MessHelper::CUTOVER_MONTH.'-01') {
+            MessHelper::assertCutoverWritable();
+        }
+
         DB::table('monthly_periods')->insertOrIgnore([
             'period_month' => $month,
             'status' => 'open',
@@ -620,6 +648,10 @@ class BazarController extends Controller
     private function existingOpenPeriod(int $id, bool $lock = true): object
     {
         $query = DB::table('monthly_periods')->where('id', $id);
+        $month = $query->value('period_month');
+        if ($month === MessHelper::CUTOVER_MONTH.'-01') {
+            MessHelper::assertCutoverWritable($lock);
+        }
         $period = $lock ? $query->lockForUpdate()->first() : $query->first();
         abort_unless($period, 404);
 

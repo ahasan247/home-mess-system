@@ -33,7 +33,7 @@
                 <div class="form-grid">
                     <div class="form-group">
                         <label for="bazar_date">Bazar Date *</label>
-                        <input id="bazar_date" name="bazar_date" type="date" min="{{ $entry ? substr($date, 0, 7).'-01' : '2027-01-01' }}"
+                        <input id="bazar_date" name="bazar_date" type="date" min="{{ $entry ? max('2026-12-31', substr($date, 0, 7).'-01') : '2026-12-31' }}"
                             @if($entry) max="{{ \Carbon\CarbonImmutable::parse(substr($date, 0, 7).'-01')->endOfMonth()->toDateString() }}" @endif
                             value="{{ old('bazar_date', $date) }}" required>
                         @error('bazar_date') <p class="field-error">{{ $message }}</p> @enderror

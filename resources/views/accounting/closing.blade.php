@@ -88,7 +88,7 @@
     @if($month === '2027-01' && (!$period || $period->status === 'open'))
         <section class="admin-panel" id="fund-openings">
             <h2>Common Bazar Fund — 1 January 2027 Opening</h2>
-            <p class="muted text-small">One signed verified cash ledger opening; not a Member Credit and not a new deposit.</p>
+            <p class="muted text-small">{{ $cutoverEnabled ? 'Enter actual fund cash through December 30; December 31 fund movements are applied automatically.' : 'One signed verified cash ledger opening; not a Member Credit and not a new deposit.' }}</p>
             <form method="POST" action="{{ route('closing.bazar-opening') }}">
                 @csrf
                 <div class="form-grid">

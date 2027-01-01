@@ -11,7 +11,7 @@
                 <h1>Bazar</h1>
 
             </div>
-            @if($active)
+            @if($active && $cutoverEditable && (!$period || $period->status === 'open'))
                 <a class="btn btn-primary" href="{{ route('bazar.create', ['month' => $month]) }}">+ Add Bazar</a>
             @endif
         </div>
@@ -28,21 +28,26 @@
             <div class="notice">This month is closed. Entries cannot be created, edited or cancelled until Admin reopens it.</div>
         @endif
 
+        @if($month === '2026-12')
+            <div class="notice">December 31 only. Entries adjust January opening balances.
+                @if(!$cutoverEditable) Admin must complete opening setup or reopen January. @endif
+            </div>
+        @endif
         <section class="admin-panel">
             <form class="bazar-filter" method="GET" action="{{ route('bazar.index') }}">
                 <div>
                     <label for="month">Accounting Month</label>
-                    <input id="month" name="month" type="month" min="2027-01" value="{{ $month }}" required>
+                    <input id="month" name="month" type="month" min="2026-12" value="{{ $month }}" required>
                 </div>
                 <button type="submit" class="btn btn-outline">View Month</button>
                 <a class="btn btn-outline" href="{{ route('deposits.index', ['month' => $month]) }}">Deposit History</a>
-                @if($canManageMealOperations)
+                @if($canManageMealOperations && $cutoverEditable && (!$period || $period->status === 'open'))
                     <a class="btn btn-outline" href="{{ route('deposits.create', ['month' => $month]) }}">+ Manual Deposit</a>
                 @endif
             </form>
             <div class="bazar-kpis">
                 <div class="bazar-kpi">
-                    <span>{{ $active ? 'Month Bazar Expense' : 'My Shopping Expense' }}</span>
+                    <span>{{ $month === '2026-12' ? '31 Dec Bazar Expense' : ($active ? 'Month Bazar Expense' : 'My Shopping Expense') }}</span>
                     <strong>{{ \App\Helpers\MessHelper::formatMoney((string)$monthlyExpense) }}</strong>
                 </div>
                 @if($active)
@@ -88,11 +93,11 @@
                                     @if($entry->cancel_reason) <small>Cancelled: {{ $entry->cancel_reason }}</small> @endif
                                 </td>
                                 <td role="cell" data-label="Action" class="hm-cell-action hm-cell-wide text-right">
-                                    @if($active && $entry->status === 'active' && (!$period || $period->status === 'open')
+                                    @if($active && $entry->status === 'active' && (!$period || $period->status === 'open') && $cutoverEditable
                                         && ($canManageMealOperations || ((int)$entry->shopper_id === (int)$actor->id && $entry->funding_source !== 'fund')))
                                         <a href="{{ route('bazar.edit', $entry->id) }}">Edit</a>
                                     @endif
-                                    @if($canManageMealOperations && $entry->status === 'active' && (!$period || $period->status === 'open'))
+                                    @if($canManageMealOperations && $entry->status === 'active' && (!$period || $period->status === 'open') && $cutoverEditable)
                                         <details class="bazar-cancel">
                                             <summary>Cancel</summary>
                                             <form method="POST" action="{{ route('bazar.cancel', $entry->id) }}">

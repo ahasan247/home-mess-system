@@ -13,7 +13,7 @@ use Illuminate\View\View;
 
 class MealController extends Controller
 {
-    private const START_DATE = '2027-01-01';
+    private const START_DATE = MessHelper::CUTOVER_DATE;
 
     public function index(Request $request): View
     {
@@ -108,7 +108,8 @@ class MealController extends Controller
             'date' => $date,
             'period' => $period,
             'readOnly' => $readOnly,
-            'canEdit' => ! $readOnly && ($period === null || $period->status === 'open'),
+            'canEdit' => ! $readOnly && ($period === null || $period->status === 'open')
+                && ($date !== MessHelper::CUTOVER_DATE || MessHelper::cutoverWritable()),
             'sessions' => $sessions,
             'attendance' => $attendance,
             'members' => $members,
@@ -252,6 +253,9 @@ class MealController extends Controller
 
         DB::transaction(function () use ($request, $data, $date, $month, $actorId): void {
             $this->assertActiveActor($actorId);
+            if ($date === MessHelper::CUTOVER_DATE) {
+                MessHelper::assertCutoverWritable();
+            }
 
             $period = DB::table('monthly_periods')
                 ->where('period_month', $month)
@@ -420,6 +424,8 @@ class MealController extends Controller
     private function rosterQuery(string $date): \Illuminate\Database\Query\Builder
     {
         return DB::table('users')
+            ->when($date === MessHelper::CUTOVER_DATE, fn ($q) =>
+                $q->whereIn('id', MessHelper::cutoverBaselines()->keys()->all()))
             ->whereIn('role', ['admin', 'member'])
             ->where(function ($q) use ($date): void {
                 $q->whereNull('joined_on')->orWhere('joined_on', '<=', $date);
@@ -441,6 +447,10 @@ class MealController extends Controller
 
     private function openPeriodForUpdate(string $month): object
     {
+        if ($month === MessHelper::CUTOVER_MONTH.'-01') {
+            MessHelper::assertCutoverWritable();
+        }
+
         DB::table('monthly_periods')->insertOrIgnore([
             'period_month' => $month,
             'status' => 'open',
